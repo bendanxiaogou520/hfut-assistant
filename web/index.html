@@ -3727,6 +3727,67 @@ button, input, select {
       .filter(Boolean);
   }
 
+  function extractFeeItemsFromHtml(html) {
+    const raw = String(html || '');
+    const map = new Map();
+    const put = (id, name) => {
+      const cleanId = String(id || '').trim();
+      const cleanName = String(name || '').replace(/\s+/g, ' ').trim();
+      if (!/^\d+$/.test(cleanId) || !cleanName || cleanName.length > 60) return;
+      if (!map.has(cleanId)) map.set(cleanId, cleanName);
+    };
+
+    try {
+      const doc = new DOMParser().parseFromString(raw, 'text/html');
+      const nodes = doc.querySelectorAll('a, li, div, button, tr');
+      for (const el of nodes) {
+        const href = el.getAttribute('href') || '';
+        const onclick = el.getAttribute('onclick') || '';
+        const df = el.getAttribute('data-feeitemid') || '';
+        const did = el.getAttribute('data-id') || '';
+        const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        const combined = `${href} ${onclick}`;
+        let id = '';
+        const m1 = combined.match(/feeitemid[='":\s]*(\d+)/i)
+          || combined.match(/getFeeItem[a-zA-Z]*\(['"]?(\d+)/i)
+          || combined.match(/\bpay\(['"]?(\d+)/i);
+        if (m1) id = m1[1];
+        else if (/^\d+$/.test(df)) id = df;
+        else if (/^\d+$/.test(did) && /电|网|水|浴|费|购/.test(text)) id = did;
+        if (id && text) put(id, text);
+      }
+    } catch (e) {}
+
+    if (map.size === 0) {
+      let m;
+      const r1 = /feeitemid=(\d+)[^>]*>([^<]{1,40})/gi;
+      while ((m = r1.exec(raw)) !== null) put(m[1], m[2]);
+      const r2 = /feeitemid['"]?\s*[:=]\s*['"]?(\d+)['"]?[^\}]{0,120}(?:feeitemname|name|title)['"]?\s*[:=]\s*['"]([^'"]{1,40})['"]/gi;
+      while ((m = r2.exec(raw)) !== null) put(m[1], m[2]);
+      const r3 = /(?:feeitemname|name|title)['"]?\s*[:=]\s*['"]([^'"]{1,40})['"][^\}]{0,120}feeitemid['"]?\s*[:=]\s*['"]?(\d+)['"]?/gi;
+      while ((m = r3.exec(raw)) !== null) put(m[2], m[1]);
+    }
+
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }
+
+  function summarizeFeeHtml(raw) {
+    const s = String(raw || '');
+    const bm = s.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    const bodyText = (bm ? bm[1] : s)
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 240);
+    const hitIdx = s.search(/feeitemid|电/i);
+    const snip = hitIdx >= 0
+      ? s.slice(Math.max(0, hitIdx - 40), hitIdx + 160).replace(/\s+/g, ' ').trim()
+      : '';
+    return (bodyText || 'empty') + (snip ? ` | hit:${snip.slice(0, 200)}` : '');
+  }
+
   async function resolveHefeiElectricFeeItemId(forceRefresh) {
     const cached = Bridge.loadPref('electric_feeitemid') || '1';
     if (!forceRefresh) return cached;
@@ -3737,7 +3798,10 @@ button, input, select {
         const res = await hxGet(ep);
         let j = null;
         try { j = JSON.parse(res.body); } catch (e) {}
-        const items = extractFeeItems(j);
+        let items = extractFeeItems(j);
+        if (items.length === 0 && /<(?:html|body|title)\b/i.test(res.body || '')) {
+          items = extractFeeItemsFromHtml(res.body);
+        }
         if (items.length > 0) {
           addLog('hxFeeItems', res.code, items.map(x => `${x.id}:${x.name}`).join(', ').slice(0, 220));
           const isElec = (n) => /电费|电量|购电/.test(n);
@@ -3750,8 +3814,9 @@ button, input, select {
             Bridge.savePref('electric_feeitemid', picked.id);
             return picked.id;
           }
+          break;
         } else {
-          addLog('hxFeeItems', res.code, String(res.body || '').slice(0, 160));
+          addLog('hxFeeItems', res.code, summarizeFeeHtml(res.body));
         }
       } catch (e) {
         addLog('hxFeeItems', 0, (e && e.message) || 'err');
