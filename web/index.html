@@ -3705,249 +3705,31 @@ button, input, select {
       .filter(x => x.value !== '');
   }
 
-  function extractFeeItems(j) {
-    const raw = Array.isArray(j) ? j
-      : (j && Array.isArray(j.data)) ? j.data
-      : (j && j.data && Array.isArray(j.data.records)) ? j.data.records
-      : (j && j.map && Array.isArray(j.map.data)) ? j.map.data
-      : (j && Array.isArray(j.rows)) ? j.rows
-      : (j && Array.isArray(j.list)) ? j.list
-      : [];
-    return raw
-      .map(x => {
-        if (!x || typeof x !== 'object') return null;
-        const idVal = x.feeitemid != null ? x.feeitemid
-          : (x.feeItemId != null ? x.feeItemId
-          : (x.id != null ? x.id
-          : (x.itemId != null ? x.itemId : x.code)));
-        const nameVal = x.feeitemname || x.feeItemName || x.name || x.title || x.itemName || x.remark || '';
-        const id = idVal != null ? String(idVal).trim() : '';
-        return id ? { id, name: String(nameVal).trim() } : null;
-      })
-      .filter(Boolean);
-  }
-
-  function extractFeeItemsFromHtml(html) {
-    const raw = String(html || '');
-    const map = new Map();
-    const put = (id, name) => {
-      const cleanId = String(id || '').trim();
-      const cleanName = String(name || '').replace(/\s+/g, ' ').trim();
-      if (!/^\d+$/.test(cleanId) || !cleanName || cleanName.length > 60) return;
-      if (!map.has(cleanId)) map.set(cleanId, cleanName);
-    };
-
-    try {
-      const doc = new DOMParser().parseFromString(raw, 'text/html');
-      const nodes = doc.querySelectorAll('a, li, div, button, tr');
-      for (const el of nodes) {
-        const href = el.getAttribute('href') || '';
-        const onclick = el.getAttribute('onclick') || '';
-        const df = el.getAttribute('data-feeitemid') || '';
-        const did = el.getAttribute('data-id') || '';
-        const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        const combined = `${href} ${onclick}`;
-        let id = '';
-        const m1 = combined.match(/feeitemid[='":\s]*(\d+)/i)
-          || combined.match(/getFeeItem[a-zA-Z]*\(['"]?(\d+)/i)
-          || combined.match(/\bpay\(['"]?(\d+)/i);
-        if (m1) id = m1[1];
-        else if (/^\d+$/.test(df)) id = df;
-        else if (/^\d+$/.test(did) && /电|网|水|浴|费|购/.test(text)) id = did;
-        if (id && text) put(id, text);
-      }
-    } catch (e) {}
-
-    if (map.size === 0) {
-      let m;
-      const r1 = /feeitemid=(\d+)[^>]*>([^<]{1,40})/gi;
-      while ((m = r1.exec(raw)) !== null) put(m[1], m[2]);
-      const r2 = /feeitemid['"]?\s*[:=]\s*['"]?(\d+)['"]?[^\}]{0,120}(?:feeitemname|name|title)['"]?\s*[:=]\s*['"]([^'"]{1,40})['"]/gi;
-      while ((m = r2.exec(raw)) !== null) put(m[1], m[2]);
-      const r3 = /(?:feeitemname|name|title)['"]?\s*[:=]\s*['"]([^'"]{1,40})['"][^\}]{0,120}feeitemid['"]?\s*[:=]\s*['"]?(\d+)['"]?/gi;
-      while ((m = r3.exec(raw)) !== null) put(m[2], m[1]);
-    }
-
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }
-
-  function summarizeFeeHtml(raw) {
-    const s = String(raw || '');
-    const bm = s.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    const bodyText = (bm ? bm[1] : s)
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 240);
-    const hitIdx = s.search(/feeitemid|电/i);
-    const snip = hitIdx >= 0
-      ? s.slice(Math.max(0, hitIdx - 40), hitIdx + 160).replace(/\s+/g, ' ').trim()
-      : '';
-    return (bodyText || 'empty') + (snip ? ` | hit:${snip.slice(0, 200)}` : '');
-  }
-
-  function pickHefeiElectricItem(items) {
-    if (!Array.isArray(items) || items.length === 0) return null;
-    const isElec = (n) => /电费|电量|购电/.test(n);
-    return (
-      items.find(x => isElec(x.name) && /合肥|翡翠湖|屯溪|本科/.test(x.name) && !/宣城|研究/.test(x.name)) ||
-      items.find(x => isElec(x.name) && !/宣城|研究/.test(x.name)) ||
-      items.find(x => isElec(x.name) && !/宣城/.test(x.name)) ||
-      items.find(x => isElec(x.name)) ||
-      null
-    );
-  }
-
-  function extractAjaxUrlsFromFeeHtml(html) {
-    const raw = String(html || '');
-    const scripts = [];
-    const sm = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
-    let m;
-    while ((m = sm.exec(raw)) !== null) scripts.push(m[1]);
-    const scope = scripts.join('\n') || raw;
-    const found = new Set();
-    const patterns = [
-      /url\s*:\s*['"]([^'"\s]+)['"]/gi,
-      /['"](\/charge\/[^'"\s]+)['"]/gi
-    ];
-    for (const re of patterns) {
-      while ((m = re.exec(scope)) !== null) {
-        const u = m[1].trim();
-        if (!u || /\.(?:js|css|png|jpg|jpeg|gif|svg|ico|woff2?)(?:\?|$)/i.test(u)) continue;
-        try {
-          const parsed = new URL(u, HX + '/charge/feeitem/list');
-          if (parsed.origin === HX && parsed.pathname !== '/charge/feeitem/list') {
-            found.add(parsed.pathname + parsed.search);
-          }
-        } catch (e) {}
-        if (found.size >= 12) break;
-      }
-    }
-    return Array.from(found);
-  }
-
-  function extractAppFeeItems(node, out) {
-    if (!node || typeof node !== 'object') return;
-    if (Array.isArray(node)) {
-      for (const item of node) extractAppFeeItems(item, out);
-      return;
-    }
-    const strVals = Object.values(node).filter(v => typeof v === 'string');
-    const urlStr = strVals.find(v => /feeitemid=(\d+)/i.test(v));
-    const nameStr = String(node.name || node.title || node.appName || node.feeitemname || node.text || '').trim();
-    if (urlStr) {
-      const m = urlStr.match(/feeitemid=(\d+)/i);
-      if (m && nameStr) out.push({ id: m[1], name: nameStr });
-    }
-    if (node.feeitemid != null && nameStr) {
-      out.push({ id: String(node.feeitemid).trim(), name: nameStr });
-    }
-    for (const val of Object.values(node)) {
-      if (val && typeof val === 'object') extractAppFeeItems(val, out);
-    }
-  }
-
-  async function resolveHefeiElectricFeeItemId(forceRefresh) {
-    const cached = Bridge.loadPref('electric_feeitemid') || '1';
-    if (!forceRefresh) return cached;
-
-    // 阶段 A：解析 /charge/feeitem/list 页面并提取内嵌 AJAX 数据接口
-    try {
-      const res = await hxGet('/charge/feeitem/list');
-      let j = null;
-      try { j = JSON.parse(res.body); } catch (e) {}
-      let items = extractFeeItems(j);
-      if (items.length === 0 && /<(?:html|body|title)\b/i.test(res.body || '')) {
-        items = extractFeeItemsFromHtml(res.body);
-      }
-      const pickedDirect = pickHefeiElectricItem(items);
-      if (pickedDirect) {
-        addLog('hxFeeItems', res.code, items.map(x => `${x.id}:${x.name}`).join(', ').slice(0, 220));
-        Bridge.savePref('electric_feeitemid', pickedDirect.id);
-        return pickedDirect.id;
-      }
-
-      const ajaxUrls = extractAjaxUrlsFromFeeHtml(res.body);
-      for (const u of ajaxUrls) {
-        const sep = u.includes('?') ? '&' : '?';
-        const attempts = [
-          () => hxGet(`${u}${sep}page=1&limit=50`),
-          () => hxPostForm(u, 'page=1&limit=50')
-        ];
-        for (const reqFn of attempts) {
-          try {
-            const ar = await reqFn();
-            if (ar.code === 405) continue;
-            let aj = null;
-            try { aj = JSON.parse(ar.body); } catch (e) {}
-            const aItems = extractFeeItems(aj);
-            if (aItems.length > 0) {
-              addLog('hxFeeItems', ar.code, `${u}=>` + aItems.map(x => `${x.id}:${x.name}`).join(', ').slice(0, 200));
-              const pickedAjax = pickHefeiElectricItem(aItems);
-              if (pickedAjax) {
-                Bridge.savePref('electric_feeitemid', pickedAjax.id);
-                return pickedAjax.id;
-              }
-              break;
-            }
-          } catch (e) {}
-        }
-      }
-      addLog('hxFeeItems', res.code, ajaxUrls.length ? ('urls:' + ajaxUrls.join(', ').slice(0, 200)) : summarizeFeeHtml(res.body));
-    } catch (e) {
-      addLog('hxFeeItems', 0, (e && e.message) || 'err');
-    }
-
-    // 阶段 B：探测移动端应用列表 /berserker-base/app/all
-    try {
-      const appRes = await hxGet('/berserker-base/app/all');
-      let appJson = null;
-      try { appJson = JSON.parse(appRes.body); } catch (e) {}
-      const appItems = [];
-      extractAppFeeItems(appJson, appItems);
-      const pickedApp = pickHefeiElectricItem(appItems);
-      if (pickedApp) {
-        addLog('hxFeeItems', appRes.code, 'app:' + appItems.map(x => `${x.id}:${x.name}`).join(', ').slice(0, 200));
-        Bridge.savePref('electric_feeitemid', pickedApp.id);
-        return pickedApp.id;
-      }
-    } catch (e) {}
-
-    // 阶段 C：常见候选 feeitemid 快速试探
-    const candidates = ['2', '3', '4', '5', '261', '181', '182'];
-    for (const cid of candidates) {
-      if (cid === cached) continue;
-      try {
-        const pr = await hxPostForm('/charge/feeitem/getThirdData', `feeitemid=${encodeURIComponent(cid)}&type=select&level=1&campus=1sh`);
-        let pj = null;
-        try { pj = JSON.parse(pr.body); } catch (e) {}
-        if (pj && pj.map && Array.isArray(pj.map.data) && pj.map.data.length > 0) {
-          addLog('hxFeeItems', 200, 'probe-hit:' + cid);
-          Bridge.savePref('electric_feeitemid', cid);
-          return cid;
-        }
-      } catch (e) {}
-    }
-
-    return cached;
-  }
+  const HEFEI_ELECTRIC_FEEITEM_ID = '408';
 
   async function hxElectricPost(restParams) {
-    const curId = await resolveHefeiElectricFeeItemId(false);
-    let res = await hxPostForm('/charge/feeitem/getThirdData', `feeitemid=${encodeURIComponent(curId)}&${restParams}`);
-    let j = null;
-    try { j = JSON.parse(res.body); } catch (e) {}
-    const errMsg = (j && (j.errmsg || j.msg || j.message)) || '';
-    const missingItem = !j || Number(j.code) === 500 || /未获取到缴费项目/.test(errMsg) || (j.success === false && !j.map);
-    if (missingItem) {
-      const nextId = await resolveHefeiElectricFeeItemId(true);
-      if (nextId && nextId !== curId) {
-        res = await hxPostForm('/charge/feeitem/getThirdData', `feeitemid=${encodeURIComponent(nextId)}&${restParams}`);
+    const saved = Bridge.loadPref('electric_feeitemid');
+    const candidates = [
+      ...(saved && saved !== '1' ? [saved] : []),
+      HEFEI_ELECTRIC_FEEITEM_ID,
+      '415',
+      '1'
+    ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+    let lastRes = null;
+    for (const fid of candidates) {
+      const res = await hxPostForm('/charge/feeitem/getThirdData', `feeitemid=${encodeURIComponent(fid)}&${restParams}`);
+      lastRes = res;
+      let j = null;
+      try { j = JSON.parse(res.body); } catch (e) {}
+      const errMsg = (j && (j.errmsg || j.msg || j.message)) || '';
+      const missingItem = !j || /未获取到缴费项目|无实现接口/.test(errMsg);
+      if (!missingItem) {
+        if (fid !== saved) Bridge.savePref('electric_feeitemid', fid);
+        return res;
       }
     }
-    return res;
+    return lastRes;
   }
 
   async function fetchHefeiBuildings() {
