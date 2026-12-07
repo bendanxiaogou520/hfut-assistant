@@ -2470,6 +2470,7 @@ button, input, select {
   const JWC = 'http://jxglstu.hfut.edu.cn/eams5-student';
   const HX = 'http://121.251.19.62';
   const ONE = 'https://one.hfut.edu.cn';
+  const CAS = 'https://cas.hfut.edu.cn';
   const HX_BASIC = 'Basic bW9iaWxlX3NlcnZpY2VfcGxhdGZvcm06bW9iaWxlX3NlcnZpY2VfcGxhdGZvcm1fc2VjcmV0';
   const DEFAULT_SID = '';
 
@@ -3321,6 +3322,101 @@ button, input, select {
     return payload;
   }
 
+  async function hxCasSilentLogin() {
+    const redirectUris = [
+      `${HX}/berserker-auth/cas/oauth2url?oauth2url=${HX}/berserker-base/redirect`,
+      `${HX}/berserker-auth/cas/oauth2url?oauth2url=${HX}/berserker-base/redirect?appId=24&type=app`
+    ];
+    const safeUrlTag = (u) => {
+      try {
+        const parsed = new URL(u);
+        return parsed.host + parsed.pathname;
+      } catch (e) {
+        return String(u || '').split('?')[0].split('#')[0].slice(0, 60);
+      }
+    };
+    const summarizeBody = (b) => {
+      const raw = String(b || '').trim();
+      if (!raw) return 'empty';
+      if (raw.startsWith('{') || raw.startsWith('[')) {
+        return raw.slice(0, 120);
+      }
+      const tm = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const title = tm ? tm[1].replace(/\s+/g, ' ').trim() : '';
+      const plain = raw.replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+      return (title ? `title=${title};` : '') + (plain || 'html');
+    };
+
+    const logs = [];
+    let casExpired = false;
+
+    for (let attempt = 0; attempt < redirectUris.length; attempt++) {
+      let curUrl = `${CAS}/cas/oauth2.0/authorize?response_type=code&client_id=Hfut2023Ydfwpt&redirect_uri=${encodeURIComponent(redirectUris[attempt])}`;
+      for (let hop = 0; hop < 8; hop++) {
+        const res = await Bridge.fetch(curUrl);
+        let stepLog = `a${attempt}h${hop}=${res.code}@${safeUrlTag(curUrl)}`;
+        if (res.code < 0 || (res.body && res.body.startsWith('__ERROR__'))) {
+          logs.push(stepLog + ':' + (res.body || '').replace('__ERROR__', '').slice(0, 60));
+          break;
+        }
+        if ((res.code === 301 || res.code === 302 || res.code === 303 || res.code === 307) &&
+            res.body && res.body.startsWith('__LOCATION__')) {
+          const loc = res.body.slice('__LOCATION__'.length).trim();
+          if (!loc) {
+            logs.push(stepLog + '(emptyLoc)');
+            break;
+          }
+          let nextUrl = loc;
+          try { nextUrl = new URL(loc, curUrl).href; } catch (e) {}
+          stepLog += `->${safeUrlTag(nextUrl)}`;
+          logs.push(stepLog);
+          const m = nextUrl.match(/(?:[?&#]|^)synjones-auth=([^&#\s]+)/i);
+          if (m && m[1]) {
+            const cleanTok = decodeURIComponent(m[1]).trim().replace(/^bearer\s+/i, '');
+            if (cleanTok) {
+              Bridge.saveHxToken(cleanTok);
+              addLog('hxCasSilent', 200, logs.join(' '));
+              return cleanTok;
+            }
+          }
+          if (attempt === 1 && nextUrl.includes('/cas/login')) {
+            casExpired = true;
+            break;
+          }
+          curUrl = nextUrl;
+          continue;
+        }
+        if (res.code === 200) {
+          const bm = (res.body || '').match(/synjones-auth=([^"'&#\s<>]+)/i);
+          if (bm && bm[1]) {
+            const cleanTok = decodeURIComponent(bm[1]).trim().replace(/^bearer\s+/i, '');
+            if (cleanTok) {
+              logs.push(stepLog);
+              Bridge.saveHxToken(cleanTok);
+              addLog('hxCasSilent', 200, logs.join(' '));
+              return cleanTok;
+            }
+          }
+          logs.push(`${stepLog}(${summarizeBody(res.body)})`);
+          if (curUrl.includes('/cas/login') && attempt === 1) {
+            casExpired = true;
+          }
+        } else {
+          logs.push(stepLog);
+        }
+        break;
+      }
+    }
+
+    addLog('hxCasSilent', 0, logs.join(' '));
+    throw new Error(casExpired ? 'HX_NEED_CAS' : 'HX_CAS_FAILED');
+  }
+
   async function hxLogin(sid, pwd) {
     const body = 'username=' + encodeURIComponent(sid) +
       '&password=' + encodeURIComponent(pwd) +
@@ -3339,8 +3435,30 @@ button, input, select {
     return tk;
   }
 
+  async function hxAcquireTokenByCasOrPwd() {
+    try {
+      return await hxCasSilentLogin();
+    } catch (casErr) {
+      const savedSid = Store.getSid();
+      const savedHxPwd = Store.getHxPwd();
+      if (savedSid && savedHxPwd) {
+        try {
+          return await hxLogin(savedSid, savedHxPwd);
+        } catch (pwdErr) {
+          const msg = (pwdErr && pwdErr.message) || '';
+          if (/越权操作|无该认证方式/.test(msg)) {
+            throw casErr;
+          }
+          throw pwdErr;
+        }
+      }
+      throw casErr;
+    }
+  }
+
   async function hxRaw(method, path, formBody, token, useBearer) {
-    const hdr = { 'synjones-auth': useBearer ? ('bearer ' + token) : token };
+    const cleanTok = String(token || '').trim().replace(/^bearer\s+/i, '');
+    const hdr = { 'synjones-auth': useBearer ? ('bearer ' + cleanTok) : cleanTok };
     const fullUrl = HX + path;
     const res = method === 'POST'
       ? await Bridge.postForm(fullUrl, formBody || '', hdr)
@@ -3351,7 +3469,9 @@ button, input, select {
 
   async function hxRequest(method, path, formBody) {
     let token = Bridge.loadHxToken();
-    if (!token) throw new Error('HX_NO_TOKEN');
+    if (!token) {
+      token = await hxAcquireTokenByCasOrPwd();
+    }
 
     let prefMode = Bridge.loadPref('hx_auth_mode') || 'bearer';
     let useBearer = prefMode === 'bearer';
@@ -3368,11 +3488,17 @@ button, input, select {
     }
 
     if (res.code === 401 || res.code === 403) {
-      const savedSid = Store.getSid();
-      const savedHxPwd = Store.getHxPwd();
-      if (savedSid && savedHxPwd) {
-        token = await hxLogin(savedSid, savedHxPwd);
-        res = await hxRaw(method, path, formBody, token, Bridge.loadPref('hx_auth_mode') !== 'raw');
+      token = await hxAcquireTokenByCasOrPwd();
+      useBearer = (Bridge.loadPref('hx_auth_mode') || 'bearer') !== 'raw';
+      res = await hxRaw(method, path, formBody, token, useBearer);
+      if (res.code === 401 || res.code === 403) {
+        useBearer = !useBearer;
+        res = await hxRaw(method, path, formBody, token, useBearer);
+        if (res.code === 200) {
+          Bridge.savePref('hx_auth_mode', useBearer ? 'bearer' : 'raw');
+        }
+      } else if (res.code === 200) {
+        Bridge.savePref('hx_auth_mode', useBearer ? 'bearer' : 'raw');
       }
     }
 
@@ -5264,7 +5390,12 @@ button, input, select {
     const savedSid = Store.getSid();
     const savedHxPwd = Store.getHxPwd();
     pane.innerHTML =
-      `<div class="group-header"><span>登录慧新易校</span></div>` +
+      `<div class="group-header"><span>免密连接（推荐）</span></div>` +
+      `<div class="ios-card" style="padding:14px 16px;">` +
+        `<div class="form-hint" id="hxCasMsg" style="margin:0 0 12px 0;">复用统一身份认证会话免密授权，无需另输校园卡密码。</div>` +
+        `<button class="ios-btn ios-btn-block" id="hxCasSubmit">使用统一认证一键连接校园卡</button>` +
+      `</div>` +
+      `<div class="group-header"><span>账号密码备用登录</span></div>` +
       `<div class="ios-card">` +
         `<div class="sheet-field-row">` +
           `<span class="sheet-field-lbl">学号</span>` +
@@ -5275,8 +5406,39 @@ button, input, select {
           `<input class="sheet-input" id="hxPwd" type="password" value="${esc(savedHxPwd)}" placeholder="初始通常为身份证后六位">` +
         `</div>` +
       `</div>` +
-      `<div class="form-hint" id="hxMsg">校园卡独立于教务统一认证，仅用于查询余额与消费流水。</div>` +
-      `<button class="ios-btn ios-btn-block" id="hxSubmit">登录并查询校园卡</button>`;
+      `<div class="form-hint" id="hxMsg">慧新易校已关闭旧版密码直登，推荐直接使用上方统一认证一键连接。</div>` +
+      `<button class="ios-btn ios-btn-secondary ios-btn-block" id="hxSubmit">使用密码登录并查询</button>`;
+
+    $('hxCasSubmit').onclick = async () => {
+      const btn = $('hxCasSubmit');
+      const casMsgEl = $('hxCasMsg');
+      btn.disabled = true;
+      btn.textContent = '正在免密授权…';
+      casMsgEl.className = 'form-hint';
+      casMsgEl.style.margin = '0 0 12px 0';
+      casMsgEl.textContent = '正在通过统一身份认证同步校园卡会话…';
+      try {
+        await hxCasSilentLogin();
+        await fetchCardAll(1);
+        toast('校园卡已同步');
+        renderTopBar();
+        renderCard();
+      } catch (e) {
+        if (e.message === 'HX_NEED_CAS') {
+          btn.disabled = false;
+          btn.textContent = '使用统一认证一键连接校园卡';
+          openLoginModal('统一认证会话已过期，重新登录后即可自动同步校园卡。');
+          return;
+        }
+        casMsgEl.className = 'form-hint err';
+        casMsgEl.style.margin = '0 0 12px 0';
+        casMsgEl.textContent = e.message === 'HX_CAS_FAILED'
+          ? '统一认证免密授权暂未拿到凭证，请先在右上角重新验证统一认证后再试。'
+          : (e.message || '连接失败');
+        btn.disabled = false;
+        btn.textContent = '使用统一认证一键连接校园卡';
+      }
+    };
 
     $('hxSubmit').onclick = async () => {
       const sid = $('hxSid').value.trim();
@@ -5301,7 +5463,7 @@ button, input, select {
         msgEl.className = 'form-hint err';
         msgEl.textContent = e.message || '登录失败';
         $('hxSubmit').disabled = false;
-        $('hxSubmit').textContent = '登录并查询校园卡';
+        $('hxSubmit').textContent = '使用密码登录并查询';
       }
     };
   }
@@ -6878,10 +7040,6 @@ button, input, select {
   async function refreshCurrentTab() {
     if (state.isRefreshing) return;
     if (state.activeTab === 'card') {
-      if (!Bridge.loadHxToken() && !Store.getHxPwd()) {
-        renderCardLoginBox($('pane-card'));
-        return;
-      }
       state.isRefreshing = true;
       $('btnRefresh').classList.add('spinning');
       let needLogin = false;
@@ -6898,10 +7056,14 @@ button, input, select {
         }
         toast(state.cardSubTab === 'electric' ? '校园卡与电费已更新' : '校园卡已更新');
       } catch (e) {
-        if (e.message === 'HX_EXPIRED' || e.message === 'HX_NO_TOKEN') {
+        if (e.message === 'HX_NEED_CAS') {
+          needLogin = true;
+          openLoginModal('统一认证会话已过期，重新登录后将自动同步校园卡。');
+          toast('请先重新登录统一认证');
+        } else if (e.message === 'HX_EXPIRED' || e.message === 'HX_NO_TOKEN' || e.message === 'HX_CAS_FAILED') {
           needLogin = true;
           renderCardLoginBox($('pane-card'));
-          toast('请重新登录校园卡');
+          toast('请重新连接校园卡');
         } else {
           toast(e.message || '校园卡刷新失败');
         }
