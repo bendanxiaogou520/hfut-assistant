@@ -3417,10 +3417,46 @@ button, input, select {
     throw new Error(casExpired ? 'HX_NEED_CAS' : 'HX_CAS_FAILED');
   }
 
+  function mapSecurePassword(pwd, kb) {
+    const numMap = kb.numberKeyboard || '';
+    const lowMap = kb.lowerLetterKeyboard || '';
+    const upMap = kb.upperLetterKeyboard || '';
+    let mapped = '';
+    for (const ch of String(pwd || '')) {
+      const code = ch.charCodeAt(0);
+      if (code >= 48 && code <= 57 && numMap.length >= 10) {
+        mapped += numMap[code - 48];
+      } else if (code >= 97 && code <= 122 && lowMap.length >= 26) {
+        mapped += lowMap[code - 97];
+      } else if (code >= 65 && code <= 90 && upMap.length >= 26) {
+        mapped += upMap[code - 65];
+      } else {
+        mapped += ch;
+      }
+    }
+    return `${mapped}$1$${kb.uuid}`;
+  }
+
   async function hxLogin(sid, pwd) {
+    let loginType = 'sno';
+    let encPwd = pwd;
+    try {
+      const kbRes = await Bridge.fetch(`${HX}/berserker-secure/keyboard?order=0`);
+      let jKb = null;
+      try { jKb = JSON.parse(kbRes.body); } catch (e) {}
+      const kb = jKb && jKb.data;
+      addLog('hxKeyboard', kbRes.code, kb && kb.uuid ? ('uuid=' + String(kb.uuid).slice(0, 8)) : 'no-kb');
+      if (kb && kb.uuid && typeof kb.numberKeyboard === 'string' && kb.numberKeyboard.length >= 10) {
+        loginType = 'snoNew';
+        encPwd = mapSecurePassword(pwd, kb);
+      }
+    } catch (e) {
+      addLog('hxKeyboard', 0, 'fetch-err');
+    }
+
     const body = 'username=' + encodeURIComponent(sid) +
-      '&password=' + encodeURIComponent(pwd) +
-      '&grant_type=password&logintype=sno';
+      '&password=' + encodeURIComponent(encPwd) +
+      '&grant_type=password&logintype=' + loginType;
     const res = await Bridge.postForm(`${HX}/berserker-auth/oauth/token`, body, { Authorization: HX_BASIC });
     addLog('hxLogin', res.code, res.body);
     let j = null;
@@ -3436,24 +3472,22 @@ button, input, select {
   }
 
   async function hxAcquireTokenByCasOrPwd() {
-    try {
-      return await hxCasSilentLogin();
-    } catch (casErr) {
-      const savedSid = Store.getSid();
-      const savedHxPwd = Store.getHxPwd();
-      if (savedSid && savedHxPwd) {
-        try {
-          return await hxLogin(savedSid, savedHxPwd);
-        } catch (pwdErr) {
-          const msg = (pwdErr && pwdErr.message) || '';
-          if (/越权操作|无该认证方式/.test(msg)) {
-            throw casErr;
-          }
-          throw pwdErr;
-        }
+    const savedSid = Store.getSid();
+    const savedHxPwd = Store.getHxPwd();
+    if (savedSid && savedHxPwd) {
+      let pwdErr = null;
+      try {
+        return await hxLogin(savedSid, savedHxPwd);
+      } catch (e) {
+        pwdErr = e;
       }
-      throw casErr;
+      try {
+        return await hxCasSilentLogin();
+      } catch (casErr) {
+        throw (pwdErr && pwdErr.message) ? pwdErr : casErr;
+      }
     }
+    return await hxCasSilentLogin();
   }
 
   async function hxRaw(method, path, formBody, token, useBearer) {
@@ -5390,12 +5424,7 @@ button, input, select {
     const savedSid = Store.getSid();
     const savedHxPwd = Store.getHxPwd();
     pane.innerHTML =
-      `<div class="group-header"><span>免密连接（推荐）</span></div>` +
-      `<div class="ios-card" style="padding:14px 16px;">` +
-        `<div class="form-hint" id="hxCasMsg" style="margin:0 0 12px 0;">复用统一身份认证会话免密授权，无需另输校园卡密码。</div>` +
-        `<button class="ios-btn ios-btn-block" id="hxCasSubmit">使用统一认证一键连接校园卡</button>` +
-      `</div>` +
-      `<div class="group-header"><span>账号密码备用登录</span></div>` +
+      `<div class="group-header"><span>登录慧新易校（已适配新版安全键盘）</span></div>` +
       `<div class="ios-card">` +
         `<div class="sheet-field-row">` +
           `<span class="sheet-field-lbl">学号</span>` +
@@ -5406,8 +5435,40 @@ button, input, select {
           `<input class="sheet-input" id="hxPwd" type="password" value="${esc(savedHxPwd)}" placeholder="初始通常为身份证后六位">` +
         `</div>` +
       `</div>` +
-      `<div class="form-hint" id="hxMsg">慧新易校已关闭旧版密码直登，推荐直接使用上方统一认证一键连接。</div>` +
-      `<button class="ios-btn ios-btn-secondary ios-btn-block" id="hxSubmit">使用密码登录并查询</button>`;
+      `<div class="form-hint" id="hxMsg">校园卡独立于教务统一认证，仅用于查询余额、流水与寝室电费。</div>` +
+      `<button class="ios-btn ios-btn-block" id="hxSubmit">登录并查询校园卡</button>` +
+      `<div class="group-header" style="margin-top:22px;"><span>统一认证免密连接（备用）</span></div>` +
+      `<div class="ios-card" style="padding:14px 16px;">` +
+        `<div class="form-hint" id="hxCasMsg" style="margin:0 0 12px 0;">若不方便输入校园卡密码，也可尝试复用学校统一身份认证会话免密授权。</div>` +
+        `<button class="ios-btn ios-btn-secondary ios-btn-block" id="hxCasSubmit">使用统一认证一键连接校园卡</button>` +
+      `</div>`;
+
+    $('hxSubmit').onclick = async () => {
+      const sid = $('hxSid').value.trim();
+      const pwd = $('hxPwd').value;
+      const msgEl = $('hxMsg');
+      if (!sid || !pwd) {
+        msgEl.className = 'form-hint err';
+        msgEl.textContent = '请填写学号与校园卡密码';
+        return;
+      }
+      $('hxSubmit').disabled = true;
+      $('hxSubmit').textContent = '正在登录…';
+      msgEl.className = 'form-hint';
+      msgEl.textContent = '正在获取安全键盘并验证校园卡账号…';
+      try {
+        await hxLogin(sid, pwd);
+        await fetchCardAll(1);
+        toast('校园卡已同步');
+        renderTopBar();
+        renderCard();
+      } catch (e) {
+        msgEl.className = 'form-hint err';
+        msgEl.textContent = e.message || '登录失败';
+        $('hxSubmit').disabled = false;
+        $('hxSubmit').textContent = '登录并查询校园卡';
+      }
+    };
 
     $('hxCasSubmit').onclick = async () => {
       const btn = $('hxCasSubmit');
@@ -5433,37 +5494,10 @@ button, input, select {
         casMsgEl.className = 'form-hint err';
         casMsgEl.style.margin = '0 0 12px 0';
         casMsgEl.textContent = e.message === 'HX_CAS_FAILED'
-          ? '统一认证免密授权暂未拿到凭证，请先在右上角重新验证统一认证后再试。'
+          ? '统一认证免密授权暂未拿到凭证，建议直接使用上方账号密码登录。'
           : (e.message || '连接失败');
         btn.disabled = false;
         btn.textContent = '使用统一认证一键连接校园卡';
-      }
-    };
-
-    $('hxSubmit').onclick = async () => {
-      const sid = $('hxSid').value.trim();
-      const pwd = $('hxPwd').value;
-      const msgEl = $('hxMsg');
-      if (!sid || !pwd) {
-        msgEl.className = 'form-hint err';
-        msgEl.textContent = '请填写学号与校园卡密码';
-        return;
-      }
-      $('hxSubmit').disabled = true;
-      $('hxSubmit').textContent = '正在登录…';
-      msgEl.className = 'form-hint';
-      msgEl.textContent = '正在验证校园卡账号…';
-      try {
-        await hxLogin(sid, pwd);
-        await fetchCardAll(1);
-        toast('校园卡已同步');
-        renderTopBar();
-        renderCard();
-      } catch (e) {
-        msgEl.className = 'form-hint err';
-        msgEl.textContent = e.message || '登录失败';
-        $('hxSubmit').disabled = false;
-        $('hxSubmit').textContent = '使用密码登录并查询';
       }
     };
   }
