@@ -3417,22 +3417,29 @@ button, input, select {
     throw new Error(casExpired ? 'HX_NEED_CAS' : 'HX_CAS_FAILED');
   }
 
+  const HX_NUM_ORDER = '0123456789';
+  const HX_LOW_ORDER = 'qwertyuiopasdfghjklzxcvbnm';
+  const HX_UP_ORDER  = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+  const HX_SYM_ORDER = '*\\-[]{}/!,<>?~&@#.:+|`%\'$;^"_';
+
   function mapSecurePassword(pwd, kb) {
-    const numMap = kb.numberKeyboard || '';
-    const lowMap = kb.lowerLetterKeyboard || '';
-    const upMap = kb.upperLetterKeyboard || '';
+    const tables = [
+      [HX_NUM_ORDER, kb.numberKeyboard || ''],
+      [HX_LOW_ORDER, kb.lowerLetterKeyboard || ''],
+      [HX_UP_ORDER,  kb.upperLetterKeyboard || ''],
+      [HX_SYM_ORDER, kb.symbolKeyboard || '']
+    ];
     let mapped = '';
     for (const ch of String(pwd || '')) {
-      const code = ch.charCodeAt(0);
-      if (code >= 48 && code <= 57 && numMap.length >= 10) {
-        mapped += numMap[code - 48];
-      } else if (code >= 97 && code <= 122 && lowMap.length >= 26) {
-        mapped += lowMap[code - 97];
-      } else if (code >= 65 && code <= 90 && upMap.length >= 26) {
-        mapped += upMap[code - 65];
-      } else {
-        mapped += ch;
+      let rep = ch;
+      for (const [order, cipher] of tables) {
+        const idx = order.indexOf(ch);
+        if (idx >= 0 && idx < cipher.length) {
+          rep = cipher[idx];
+          break;
+        }
       }
+      mapped += rep;
     }
     return `${mapped}$1$${kb.uuid}`;
   }
