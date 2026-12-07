@@ -3705,8 +3705,79 @@ button, input, select {
       .filter(x => x.value !== '');
   }
 
+  function extractFeeItems(j) {
+    const raw = Array.isArray(j) ? j
+      : (j && Array.isArray(j.data)) ? j.data
+      : (j && j.data && Array.isArray(j.data.records)) ? j.data.records
+      : (j && j.map && Array.isArray(j.map.data)) ? j.map.data
+      : (j && Array.isArray(j.rows)) ? j.rows
+      : (j && Array.isArray(j.list)) ? j.list
+      : [];
+    return raw
+      .map(x => {
+        if (!x || typeof x !== 'object') return null;
+        const idVal = x.feeitemid != null ? x.feeitemid
+          : (x.feeItemId != null ? x.feeItemId
+          : (x.id != null ? x.id
+          : (x.itemId != null ? x.itemId : x.code)));
+        const nameVal = x.feeitemname || x.feeItemName || x.name || x.title || x.itemName || x.remark || '';
+        const id = idVal != null ? String(idVal).trim() : '';
+        return id ? { id, name: String(nameVal).trim() } : null;
+      })
+      .filter(Boolean);
+  }
+
+  async function resolveHefeiElectricFeeItemId(forceRefresh) {
+    const cached = Bridge.loadPref('electric_feeitemid') || '1';
+    if (!forceRefresh) return cached;
+
+    const endpoints = ['/charge/feeitem/list', '/charge/feeitem/list?synAccessSource=h5'];
+    for (const ep of endpoints) {
+      try {
+        const res = await hxGet(ep);
+        let j = null;
+        try { j = JSON.parse(res.body); } catch (e) {}
+        const items = extractFeeItems(j);
+        if (items.length > 0) {
+          addLog('hxFeeItems', res.code, items.map(x => `${x.id}:${x.name}`).join(', ').slice(0, 220));
+          const isElec = (n) => /电费|电量|购电/.test(n);
+          const picked =
+            items.find(x => isElec(x.name) && /合肥|翡翠湖|屯溪|本科/.test(x.name) && !/宣城|研究/.test(x.name)) ||
+            items.find(x => isElec(x.name) && !/宣城|研究/.test(x.name)) ||
+            items.find(x => isElec(x.name) && !/宣城/.test(x.name)) ||
+            items.find(x => isElec(x.name));
+          if (picked) {
+            Bridge.savePref('electric_feeitemid', picked.id);
+            return picked.id;
+          }
+        } else {
+          addLog('hxFeeItems', res.code, String(res.body || '').slice(0, 160));
+        }
+      } catch (e) {
+        addLog('hxFeeItems', 0, (e && e.message) || 'err');
+      }
+    }
+    return cached;
+  }
+
+  async function hxElectricPost(restParams) {
+    const curId = await resolveHefeiElectricFeeItemId(false);
+    let res = await hxPostForm('/charge/feeitem/getThirdData', `feeitemid=${encodeURIComponent(curId)}&${restParams}`);
+    let j = null;
+    try { j = JSON.parse(res.body); } catch (e) {}
+    const errMsg = (j && (j.errmsg || j.msg || j.message)) || '';
+    const missingItem = !j || Number(j.code) === 500 || /未获取到缴费项目/.test(errMsg) || (j.success === false && !j.map);
+    if (missingItem) {
+      const nextId = await resolveHefeiElectricFeeItemId(true);
+      if (nextId && nextId !== curId) {
+        res = await hxPostForm('/charge/feeitem/getThirdData', `feeitemid=${encodeURIComponent(nextId)}&${restParams}`);
+      }
+    }
+    return res;
+  }
+
   async function fetchHefeiBuildings() {
-    const res = await hxPostForm('/charge/feeitem/getThirdData', 'feeitemid=1&type=select&level=1&campus=1sh');
+    const res = await hxElectricPost('type=select&level=1&campus=1sh');
     let j = null;
     try { j = JSON.parse(res.body); } catch (e) {}
     const list = normOptionList(j && j.map && j.map.data);
@@ -3718,10 +3789,7 @@ button, input, select {
   }
 
   async function fetchHefeiRooms(buildingVal) {
-    const res = await hxPostForm(
-      '/charge/feeitem/getThirdData',
-      `feeitemid=1&type=select&level=2&campus=1sh&building=${encodeURIComponent(buildingVal)}`
-    );
+    const res = await hxElectricPost(`type=select&level=2&campus=1sh&building=${encodeURIComponent(buildingVal)}`);
     let j = null;
     try { j = JSON.parse(res.body); } catch (e) {}
     const list = normOptionList(j && j.map && j.map.data);
@@ -3825,8 +3893,9 @@ button, input, select {
     if (!target || !target.buildingVal || !target.roomVal) {
       throw new Error('请先点击右上角「切换寝室」选择宿舍');
     }
-    const body = `feeitemid=1&type=IEC&level=1&campus=1sh&building=${encodeURIComponent(target.buildingVal)}&room=${encodeURIComponent(target.roomVal)}`;
-    const res = await hxPostForm('/charge/feeitem/getThirdData', body);
+    const res = await hxElectricPost(
+      `type=IEC&level=1&campus=1sh&building=${encodeURIComponent(target.buildingVal)}&room=${encodeURIComponent(target.roomVal)}`
+    );
     let j = null;
     try { j = JSON.parse(res.body); } catch (e) {}
     const showData = (j && j.map && j.map.showData && typeof j.map.showData === 'object') ? j.map.showData : null;
