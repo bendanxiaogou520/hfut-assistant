@@ -2351,9 +2351,27 @@ button, input, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 2px 4px 10px;
   font-size: 13px;
   color: var(--label-2);
+}
+
+.room-toggle-btn {
+  border: none;
+  background: var(--fill);
+  color: var(--tint);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.room-toggle-btn:active {
+  opacity: 0.72;
 }
 
 .room-floor-title {
@@ -2375,6 +2393,17 @@ button, input, select {
   border-radius: 14px;
   padding: 12px 13px;
   min-width: 0;
+  cursor: pointer;
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+.room-card:active {
+  opacity: 0.76;
+  transform: scale(0.985);
+}
+
+.room-card.is-occupied {
+  opacity: 0.78;
 }
 
 .room-card-top {
@@ -2401,8 +2430,98 @@ button, input, select {
   flex-shrink: 0;
 }
 
+.room-dot.busy {
+  background: var(--orange);
+}
+
+.room-dot.exam {
+  background: var(--red);
+}
+
 .room-meta {
   margin-top: 4px;
+  font-size: 12px;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-meta.is-free {
+  color: var(--green);
+  font-weight: 500;
+}
+
+.room-meta.is-busy {
+  color: var(--orange);
+}
+
+.room-meta.is-exam {
+  color: var(--red);
+}
+
+.room-sub-meta {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--label-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-occ-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-occ-item {
+  background: var(--fill-2);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.room-occ-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-occ-time {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.room-occ-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+
+.room-occ-badge.exam {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.room-occ-badge.borrow {
+  background: var(--tint-soft);
+  color: var(--tint);
+}
+
+.room-occ-title {
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--label);
+}
+
+.room-occ-teacher {
+  margin-top: 2px;
   font-size: 12px;
   color: var(--label-2);
 }
@@ -2470,6 +2589,8 @@ button, input, select {
   const JWC = 'http://jxglstu.hfut.edu.cn/eams5-student';
   const HX = 'http://121.251.19.62';
   const ONE = 'https://one.hfut.edu.cn';
+  const UNI_APP = 'https://jwglapp.hfut.edu.cn';
+  const UNI_APP_RSA_PUBKEY = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCFY5N+9UX+0BF+xz1svFguI4CIDvmQTfINkOZ1HOO3ltBNHGQTUirUPQTyEph/+q/l8b16YYw3I2fyTH6y15s3tHf5jMei+R/20jFRGo5udwVJUwq/RozKQIRzCtPYkXG4YWBnHKhXalZ5K2fhd5i/QtB016nVugH/7eiBDWbKVwIDAQAB';
   const CAS = 'https://cas.hfut.edu.cn';
   const HX_BASIC = 'Basic bW9iaWxlX3NlcnZpY2VfcGxhdGZvcm06bW9iaWxlX3NlcnZpY2VfcGxhdGZvcm1fc2VjcmV0';
   const DEFAULT_SID = '';
@@ -2744,7 +2865,7 @@ button, input, select {
       Bridge.savePref('cred_hx_pwd', pwd);
     },
     clearAllCaches() {
-      ['student_id', 'biz_type_id', 'grades', 'program', 'exams', 'card', 'electric_room', 'electric_data', 'last_sem', 'custom_courses', 'hidden_courses', 'show_builtin_extra', 'one_token', 'room_campus', 'room_building', 'person_info', 'custom_net_pwd', 'custom_jwc_pwd'].forEach(k => Bridge.removePref(k));
+      ['student_id', 'biz_type_id', 'grades', 'program', 'exams', 'card', 'electric_room', 'electric_data', 'last_sem', 'custom_courses', 'hidden_courses', 'show_builtin_extra', 'one_token', 'uniapp_token', 'cred_uniapp_pwd', 'room_campus', 'room_building', 'person_info', 'custom_net_pwd', 'custom_jwc_pwd'].forEach(k => Bridge.removePref(k));
       calcSemesterList().forEach(s => Bridge.removePref('sched_' + s.id));
     }
   };
@@ -2810,10 +2931,16 @@ button, input, select {
     roomCampus: '02',
     roomBuildings: {},
     roomBuildingCode: '',
+    roomDate: '',
+    roomSlot: 'now',
+    roomShowAll: false,
+    roomCache: {},
     roomList: null,
     roomLoading: false,
+    roomLoadingHint: '',
     roomError: '',
     roomNeedCas: false,
+    roomNeedUniLogin: false,
     roomFloorFilter: 'ALL',
     roomSearch: '',
     personData: null,
@@ -3879,65 +4006,452 @@ button, input, select {
   }
 
   /* ========================================================
-     5.5 信息门户 One 只读接口（空教室查询）
+     5.5 合工大教务移动端只读接口（真·空教室实时占用查询）
      ======================================================== */
-  async function ensureOneToken(forceRenew) {
-    let tok = !forceRenew ? Bridge.loadPref('one_token') : '';
-    if (tok) return tok;
-    const res = await Bridge.oneSilentLogin();
-    let j = null;
-    try { j = JSON.parse(res.body || '{}'); } catch (e) {}
-    if (!j || !j.ok || !j.token) {
-      addLog('oneLogin', res.code, (j && (j.err || j.log)) || 'fail');
-      const err = new Error((j && j.err) || '信息门户授权失败，请重新登录教务');
-      err.needCas = !!(j && j.needCas);
-      throw err;
-    }
-    Bridge.savePref('one_token', j.token);
-    addLog('oneLogin', 200, 'ok ' + (j.log || ''));
-    return j.token;
+  const UNI_CAMPUS_MAP = { '02': 3, '01': 2, '03': 6 };
+
+  const ROOM_TIME_SLOTS = [
+    { id: 'now',    label: '现在',       todayOnly: true },
+    { id: 's12',    label: '上午 1-2',   start: 8 * 60,        end: 9 * 60 + 50 },
+    { id: 's34',    label: '上午 3-4',   start: 10 * 60 + 10,  end: 12 * 60 },
+    { id: 's56',    label: '下午 5-6',   start: 14 * 60,       end: 15 * 60 + 50 },
+    { id: 's78',    label: '下午 7-8',   start: 16 * 60 + 10,  end: 18 * 60 },
+    { id: 's911',   label: '晚上 9-11',  start: 19 * 60,       end: 21 * 60 + 50 },
+    { id: 'allday', label: '全天空闲',   allDay: true }
+  ];
+
+  function formatLocalYMD(dateObj) {
+    const d = dateObj || new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  async function oneGetJson(path) {
-    let tok = await ensureOneToken(false);
-    let res = await Bridge.fetchWithHeader(ONE + path, { Authorization: tok });
-    let j = null;
-    try { j = JSON.parse(res.body || '{}'); } catch (e) {}
-    const isOk = res.code === 200 && j && (j.code === 200 || j.code === 0 || String(j.msg || '').includes('success') || j.data != null);
-    if (!isOk) {
-      if (res.code === 401 || res.code === 403 || !j || j.code === 401) {
-        Bridge.removePref('one_token');
-        tok = await ensureOneToken(true);
-        res = await Bridge.fetchWithHeader(ONE + path, { Authorization: tok });
-        try { j = JSON.parse(res.body || '{}'); } catch (e) {}
+  function buildNext7Days() {
+    const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const now = new Date();
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const ymd = formatLocalYMD(d);
+      const md = `${d.getMonth() + 1}/${d.getDate()}`;
+      const prefix = i === 0 ? '今天' : (i === 1 ? '明天' : (i === 2 ? '后天' : weekdays[d.getDay()]));
+      out.push({ ymd, label: i <= 2 ? `${prefix} ${md}` : `${prefix} ${md}`, shortPrefix: prefix, isToday: i === 0 });
+    }
+    return out;
+  }
+
+  function parseHHMMToMin(str) {
+    if (!str) return -1;
+    const m = String(str).trim().replace('-', ':').match(/^(\d{1,2}):(\d{1,2})/);
+    if (!m) return -1;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function normalizeHHMM(str) {
+    if (!str) return '';
+    const m = String(str).trim().replace('-', ':').match(/^(\d{1,2}):(\d{1,2})/);
+    if (!m) return String(str).trim();
+    return `${String(Number(m[1])).padStart(2, '0')}:${String(Number(m[2])).padStart(2, '0')}`;
+  }
+
+  function inferFloorFromRoomName(nameZh) {
+    const s = String(nameZh || '').trim();
+    if (!s) return 0;
+    const mFloor = s.match(/(\d+)\s*[层楼Ff]/);
+    if (mFloor) {
+      const f = Number(mFloor[1]);
+      if (f > 0 && f <= 30) return f;
+    }
+    const nums = s.match(/\d{3,4}/g);
+    if (nums && nums.length > 0) {
+      const last = nums[nums.length - 1];
+      if (last.length === 3) {
+        const f = Number(last[0]);
+        if (f > 0) return f;
+      } else if (last.length === 4) {
+        const f2 = Number(last.slice(0, 2));
+        if (f2 > 0 && f2 <= 25) return f2;
+        const f1 = Number(last[0]);
+        if (f1 > 0) return f1;
       }
     }
-    if (res.code < 0 || (res.body && res.body.startsWith('__ERROR__'))) {
-      throw new Error('网络请求失败，请检查校园网连接');
+    return 0;
+  }
+
+  function mapOccupationType(activityType) {
+    const t = String(activityType || '').trim();
+    if (t === 'Lesson') return { label: '上课', cls: 'lesson' };
+    if (t === 'Exam') return { label: '考试', cls: 'exam' };
+    if (t === 'RoomBorrow') return { label: '借用', cls: 'borrow' };
+    if (t === 'RoomOccupy') return { label: '占用', cls: 'occupy' };
+    return { label: t || '占用', cls: 'occupy' };
+  }
+
+  let _uniRsaPubCache = null;
+  function parseSpkiRsaPubKey(b64) {
+    if (_uniRsaPubCache) return _uniRsaPubCache;
+    const bin = atob(b64.replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    let off = 0;
+    const readLen = () => {
+      let l = bytes[off++];
+      if (l & 0x80) {
+        const nBytes = l & 0x7f;
+        l = 0;
+        for (let i = 0; i < nBytes; i++) l = (l << 8) | bytes[off++];
+      }
+      return l;
+    };
+    const enterTag = (tag) => {
+      if (bytes[off++] !== tag) throw new Error('RSA 公钥格式异常');
+      return readLen();
+    };
+    const skipElem = () => {
+      off++;
+      const l = readLen();
+      off += l;
+    };
+    enterTag(0x30); // outer SEQUENCE
+    skipElem();     // AlgorithmIdentifier SEQUENCE
+    enterTag(0x03); // BIT STRING
+    off++;          // unused bits byte (0x00)
+    enterTag(0x30); // RSAPublicKey SEQUENCE
+    const readBigInt = () => {
+      const len = enterTag(0x02);
+      let hex = '';
+      for (let i = 0; i < len; i++) {
+        hex += bytes[off + i].toString(16).padStart(2, '0');
+      }
+      off += len;
+      return { val: BigInt('0x' + (hex || '0')), byteLen: len };
+    };
+    const modObj = readBigInt();
+    const expObj = readBigInt();
+    const k = Math.ceil(modObj.val.toString(16).length / 2);
+    _uniRsaPubCache = { n: modObj.val, e: expObj.val, k };
+    return _uniRsaPubCache;
+  }
+
+  function modPowBigInt(base, exp, mod) {
+    let result = 1n;
+    let b = base % mod;
+    let e = exp;
+    while (e > 0n) {
+      if (e & 1n) result = (result * b) % mod;
+      e >>= 1n;
+      b = (b * b) % mod;
     }
-    if (!j || (j.code && Number(j.code) !== 200 && Number(j.code) !== 0 && !String(j.msg || '').includes('success'))) {
-      throw new Error((j && (j.msg || j.message)) || `信息门户返回异常 (HTTP ${res.code})`);
+    return result;
+  }
+
+  function rsaEncryptUniApp(plainText) {
+    const { n, e, k } = parseSpkiRsaPubKey(UNI_APP_RSA_PUBKEY);
+    const msgBytes = new TextEncoder().encode(String(plainText || ''));
+    if (msgBytes.length > k - 11) throw new Error('密码过长无法加密');
+    const em = new Uint8Array(k);
+    em[0] = 0x00;
+    em[1] = 0x02;
+    const psLen = k - msgBytes.length - 3;
+    const randBuf = new Uint8Array(psLen * 2);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(randBuf);
+    } else {
+      for (let i = 0; i < randBuf.length; i++) randBuf[i] = Math.floor(Math.random() * 255) + 1;
+    }
+    let ri = 0;
+    for (let i = 0; i < psLen; i++) {
+      let b = randBuf[ri++] || 0;
+      while (b === 0) {
+        b = (ri < randBuf.length ? randBuf[ri++] : (Math.floor(Math.random() * 255) + 1));
+      }
+      em[2 + i] = b;
+    }
+    em[2 + psLen] = 0x00;
+    em.set(msgBytes, 3 + psLen);
+    let hex = '';
+    for (let i = 0; i < em.length; i++) hex += em[i].toString(16).padStart(2, '0');
+    const c = modPowBigInt(BigInt('0x' + hex), e, n);
+    let cHex = c.toString(16);
+    if (cHex.length < k * 2) cHex = cHex.padStart(k * 2, '0');
+    let bin = '';
+    for (let i = 0; i < k; i++) {
+      bin += String.fromCharCode(parseInt(cHex.slice(i * 2, i * 2 + 2), 16));
+    }
+    return btoa(bin);
+  }
+
+  async function uniAppLogin(sid, pwd) {
+    const cleanSid = String(sid || '').trim();
+    const cleanPwd = String(pwd || '');
+    if (!cleanSid || !cleanPwd) {
+      const err = new Error('请填写学号与教务密码');
+      err.needUniLogin = true;
+      throw err;
+    }
+    const encPwd = rsaEncryptUniApp(cleanPwd);
+    const url = `${UNI_APP}/token/password/passwordLogin?username=${encodeURIComponent(cleanSid)}&password=${encodeURIComponent(encPwd)}&appId=APP_ID&deviceId=DEVICE_ID`;
+    const res = await callNativeAsync('postForm', [url, '', JSON.stringify({ 'Content-Type': 'application/x-www-form-urlencoded' })], 45000);
+    if (res.code < 0 || (res.body && res.body.startsWith('__ERROR__'))) {
+      addLog('uniLogin', res.code, res.body || 'netErr');
+      throw new Error('教务移动端连接失败，请检查网络（部分时段需校园网）');
+    }
+    let j = null;
+    try { j = JSON.parse(res.body || '{}'); } catch (e) {}
+    const idToken = j && j.data && j.data.idToken ? String(j.data.idToken).trim() : '';
+    if (res.code === 200 && idToken) {
+      Bridge.savePref('uniapp_token', idToken);
+      Bridge.savePref('cred_uniapp_pwd', cleanPwd);
+      addLog('uniLogin', 200, 'ok');
+      return idToken;
+    }
+    const msg = (j && (j.message || j.msg)) || `教务登录失败 (HTTP ${res.code})`;
+    addLog('uniLogin', res.code, msg);
+    const err = new Error(msg);
+    err.needUniLogin = true;
+    throw err;
+  }
+
+  async function ensureUniAppToken(forceRenew) {
+    let tok = !forceRenew ? Bridge.loadPref('uniapp_token') : '';
+    if (tok) return tok;
+    const sid = Store.getSid();
+    if (!sid) {
+      const err = new Error('请先输入学号和教务密码以查询实时空教室');
+      err.needUniLogin = true;
+      throw err;
+    }
+    const candidates = [];
+    [Bridge.loadPref('cred_uniapp_pwd'), Bridge.loadPref('custom_jwc_pwd'), Store.getPwd()].forEach(p => {
+      if (p && !candidates.includes(p)) candidates.push(p);
+    });
+    if (candidates.length === 0) {
+      const err = new Error('需要登录合工大教务移动端以获取教室实时占用信息');
+      err.needUniLogin = true;
+      throw err;
+    }
+    let lastErr = null;
+    for (const pwd of candidates) {
+      try {
+        return await uniAppLogin(sid, pwd);
+      } catch (e) {
+        lastErr = e;
+        if (!e || !e.needUniLogin) throw e;
+      }
+    }
+    const err = new Error('已存密码无法登录教务移动端，请填写一次教务密码（保存后自动免密）');
+    err.needUniLogin = true;
+    err.cause = lastErr;
+    throw err;
+  }
+
+  async function uniAppRequest(method, path, bodyObj) {
+    let tok = await ensureUniAppToken(false);
+    const doCall = (token) => {
+      const headers = JSON.stringify({ Authorization: token });
+      if (method === 'POST') {
+        return callNativeAsync('postJson', [UNI_APP + path, JSON.stringify(bodyObj || {}), headers], 45000);
+      }
+      return callNativeAsync('fetchWithHeader', [UNI_APP + path, headers], 45000);
+    };
+    let res = await doCall(tok);
+    let j = null;
+    try { j = JSON.parse(res.body || '{}'); } catch (e) {}
+    const authExpired = res.code === 401 || res.code === 403 || (j && Number(j.code) === 401);
+    if (authExpired) {
+      Bridge.removePref('uniapp_token');
+      tok = await ensureUniAppToken(true);
+      res = await doCall(tok);
+      j = null;
+      try { j = JSON.parse(res.body || '{}'); } catch (e) {}
+    }
+    if (res.code < 0 || (res.body && res.body.startsWith('__ERROR__'))) {
+      addLog('uniApi', res.code, path + ' ' + (res.body || ''));
+      throw new Error('教务服务器响应超时或网络异常，请稍后重试');
+    }
+    if (res.code === 401 || res.code === 403 || (j && Number(j.code) === 401)) {
+      Bridge.removePref('uniapp_token');
+      const err = new Error('教务移动端登录已失效，请重新验证密码');
+      err.needUniLogin = true;
+      throw err;
+    }
+    if (res.code !== 200 || !j) {
+      const msg = (j && (j.message || j.msg)) || `教务接口返回异常 (HTTP ${res.code})`;
+      addLog('uniApi', res.code, path + ' ' + msg);
+      throw new Error(msg);
     }
     return j;
   }
 
-  async function fetchOneBuildings(campusCode) {
+  async function fetchUniAppBuildings(campusCode) {
     const code = campusCode || '02';
-    const j = await oneGetJson(`/api/operation/emptyClass/build?campus_code=${encodeURIComponent(code)}`);
-    const list = Array.isArray(j.data) ? j.data : [];
-    return list
-      .map(b => ({
-        id: b.id,
-        code: String(b.code || '').trim(),
-        nameZh: String(b.nameZh || b.name || b.code || '').trim()
-      }))
-      .filter(b => b.code !== '');
+    const campusAssoc = UNI_CAMPUS_MAP[code] || 3;
+    const j = await uniAppRequest('GET', '/eams-micro-server/api/v1/room/place/building?campusAssoc=');
+    const rawList = Array.isArray(j.data) ? j.data : [];
+    const byCampus = { '01': [], '02': [], '03': [] };
+    const revMap = { 2: '01', 3: '02', 6: '03' };
+    rawList.forEach(b => {
+      if (!b || b.id == null) return;
+      const cCode = revMap[Number(b.campusAssoc)];
+      if (!cCode) return;
+      const cleanName = String(b.nameZh || b.name || '').trim()
+        .replace(/^(翡翠湖校区|屯溪路校区|宣城校区)\s*/, '') || String(b.nameZh || b.id);
+      byCampus[cCode].push({
+        id: Number(b.id),
+        code: String(b.id),
+        nameZh: cleanName,
+        rawName: String(b.nameZh || cleanName).trim(),
+        campusAssoc: Number(b.campusAssoc)
+      });
+    });
+    Object.keys(byCampus).forEach(k => {
+      byCampus[k].sort((a, b) => a.nameZh.localeCompare(b.nameZh, 'zh-CN', { numeric: true }));
+      if (byCampus[k].length > 0) state.roomBuildings[k] = byCampus[k];
+    });
+    return byCampus[code] || rawList
+      .filter(b => b && Number(b.campusAssoc) === campusAssoc)
+      .map(b => ({ id: Number(b.id), code: String(b.id), nameZh: String(b.nameZh || b.id).trim(), campusAssoc }));
   }
 
-  async function fetchOneEmptyRooms(buildingCode) {
-    const j = await oneGetJson(`/api/operation/emptyClass/room?building_code=${encodeURIComponent(buildingCode)}&current=1&size=1000`);
-    const recs = (j.data && Array.isArray(j.data.records)) ? j.data.records : (Array.isArray(j.data) ? j.data : []);
-    return recs.filter(r => r && (r.enabled == null || Number(r.enabled) !== 0));
+  function normalizeUniRoomRecord(r) {
+    const nameZh = String((r && r.nameZh) || '教室').trim();
+    const rawFloor = r && r.floor != null ? Number(r.floor) : 0;
+    const floor = (!isNaN(rawFloor) && rawFloor > 0) ? rawFloor : inferFloorFromRoomName(nameZh);
+    const seats = Number((r && (r.seatsForLesson || r.seats || r.capacity)) || 0);
+    const rawOccs = (r && Array.isArray(r.roomOccupationInfoVms)) ? r.roomOccupationInfoVms : [];
+    const occupations = rawOccs
+      .filter(o => o && o.startTimeString && o.endTimeString)
+      .map(o => {
+        const st = normalizeHHMM(o.startTimeString);
+        const et = normalizeHHMM(o.endTimeString);
+        const tInfo = mapOccupationType(o.activityType);
+        return {
+          date: String(o.date || '').trim(),
+          startTime: st,
+          endTime: et,
+          startMin: parseHHMMToMin(st),
+          endMin: parseHHMMToMin(et),
+          activityType: String(o.activityType || ''),
+          typeLabel: tInfo.label,
+          typeCls: tInfo.cls,
+          activityName: String(o.activityName || '').trim(),
+          teacherName: String(o.teacherName || '').trim()
+        };
+      })
+      .filter(o => o.startMin >= 0 && o.endMin > o.startMin)
+      .sort((a, b) => a.startMin - b.startMin);
+    return {
+      id: r.id,
+      nameZh,
+      campusNameZh: String(r.campusNameZh || '').trim(),
+      floor,
+      seatsForLesson: seats,
+      occupations
+    };
+  }
+
+  async function fetchUniAppEmptyRooms(campusCode, buildingId, dateStr) {
+    const campusAssoc = UNI_CAMPUS_MAP[campusCode || '02'] || 3;
+    const bldNum = Number(buildingId);
+    const ymd = dateStr || formatLocalYMD(new Date());
+    const pageSize = 100;
+    const seen = new Set();
+    const allRooms = [];
+    for (let page = 1; page <= 8; page++) {
+      const j = await uniAppRequest('POST', '/eams-micro-server/api/v1/room/place/rooms', {
+        currentPage: page,
+        date: ymd,
+        campusAssoc,
+        buildingIds: !isNaN(bldNum) ? [bldNum] : null,
+        floors: null,
+        pageSize
+      });
+      const batch = (j.data && Array.isArray(j.data.data))
+        ? j.data.data
+        : (Array.isArray(j.data) ? j.data : []);
+      if (batch.length === 0) break;
+      let added = 0;
+      batch.forEach(item => {
+        if (!item) return;
+        const key = item.id != null ? String(item.id) : String(item.nameZh || '');
+        if (seen.has(key)) return;
+        seen.add(key);
+        allRooms.push(normalizeUniRoomRecord(item));
+        added++;
+      });
+      if (batch.length < pageSize || added === 0) break;
+    }
+    return allRooms;
+  }
+
+  function evalRoomStatus(room, dateStr, slotId, nowMin) {
+    const dayOccs = (room.occupations || []).filter(o => !o.date || o.date === dateStr);
+    const slot = ROOM_TIME_SLOTS.find(s => s.id === slotId) || ROOM_TIME_SLOTS[0];
+
+    if (slot.allDay) {
+      if (dayOccs.length === 0) {
+        return { isFree: true, statusText: '全天空闲', subText: '', dotCls: '', occs: dayOccs };
+      }
+      const hasExam = dayOccs.some(o => o.typeCls === 'exam');
+      return {
+        isFree: false,
+        statusText: `当日 ${dayOccs.length} 项占用`,
+        subText: `${dayOccs[0].startTime}-${dayOccs[0].endTime} ${dayOccs[0].activityName || dayOccs[0].typeLabel}`,
+        dotCls: hasExam ? 'exam' : 'busy',
+        occs: dayOccs
+      };
+    }
+
+    if (slot.id === 'now') {
+      const ongoing = dayOccs.find(o => o.startMin <= nowMin && nowMin < o.endMin);
+      if (ongoing) {
+        return {
+          isFree: false,
+          statusText: `${ongoing.typeLabel}中 · 至 ${ongoing.endTime}`,
+          subText: ongoing.activityName || '',
+          dotCls: ongoing.typeCls === 'exam' ? 'exam' : 'busy',
+          occs: dayOccs
+        };
+      }
+      const nextOcc = dayOccs.find(o => o.startMin > nowMin);
+      if (!nextOcc) {
+        return {
+          isFree: true,
+          statusText: dayOccs.length === 0 ? '全天空闲' : '今日剩余全空',
+          subText: '',
+          dotCls: '',
+          occs: dayOccs
+        };
+      }
+      return {
+        isFree: true,
+        statusText: `空至 ${nextOcc.startTime}`,
+        subText: `下节 ${nextOcc.typeLabel}`,
+        dotCls: '',
+        occs: dayOccs
+      };
+    }
+
+    const conflict = dayOccs.find(o => o.startMin < slot.end && o.endMin > slot.start);
+    if (conflict) {
+      return {
+        isFree: false,
+        statusText: `${conflict.typeLabel} · ${conflict.startTime}-${conflict.endTime}`,
+        subText: conflict.activityName || '',
+        dotCls: conflict.typeCls === 'exam' ? 'exam' : 'busy',
+        occs: dayOccs
+      };
+    }
+    if (dayOccs.length === 0) {
+      return { isFree: true, statusText: '全天空闲', subText: '', dotCls: '', occs: dayOccs };
+    }
+    const nextAfter = dayOccs.find(o => o.startMin >= slot.end);
+    return {
+      isFree: true,
+      statusText: nextAfter ? `空至 ${nextAfter.startTime}` : '该段及之后全空',
+      subText: '',
+      dotCls: '',
+      occs: dayOccs
+    };
   }
 
   /* ========================================================
@@ -4160,7 +4674,7 @@ button, input, select {
     if (state.activeTab === 'schedule') {
       sub = state.scheduleData ? formatTimeAgo(state.scheduleData.updatedAt) : '尚未同步';
     } else if (state.activeTab === 'rooms') {
-      sub = state.roomList ? formatTimeAgo(state.roomList.updatedAt) : '信息门户实时空闲';
+      sub = state.roomList ? formatTimeAgo(state.roomList.updatedAt) : '教务实时空闲教室';
     } else if (state.activeTab === 'grades') {
       sub = state.gradesData ? formatTimeAgo(state.gradesData.updatedAt) : '尚未同步';
     } else if (state.activeTab === 'exams') {
@@ -4741,9 +5255,112 @@ button, input, select {
     });
   }
 
+  function openRoomDetailModal(room, dateStr) {
+    if (!room) return;
+    const now = new Date();
+    const todayYmd = formatLocalYMD(now);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const isToday = dateStr === todayYmd;
+    const st = evalRoomStatus(room, dateStr, isToday ? 'now' : 'allday', nowMin);
+    const occs = st.occs || [];
+    const pillCls = st.isFree ? 'ok' : (st.dotCls === 'exam' ? 'err' : 'warn');
+    const pillTxt = isToday ? st.statusText : (occs.length === 0 ? '全天空闲' : `当日 ${occs.length} 项占用`);
+
+    const headHtml =
+      `<div class="sheet-kv" style="margin-bottom:14px">` +
+        `<div class="sheet-kv-row"><span class="sheet-kv-k">查询日期</span><span class="sheet-kv-v tnum">${esc(dateStr)}${isToday ? '（今天）' : ''}</span></div>` +
+        (room.campusNameZh ? `<div class="sheet-kv-row"><span class="sheet-kv-k">所属校区</span><span class="sheet-kv-v">${esc(room.campusNameZh)}</span></div>` : '') +
+        (room.seatsForLesson > 0 ? `<div class="sheet-kv-row"><span class="sheet-kv-k">参考座位</span><span class="sheet-kv-v tnum">${room.seatsForLesson} 座</span></div>` : '') +
+        `<div class="sheet-kv-row"><span class="sheet-kv-k">${isToday ? '当前状态' : '全天状态'}</span><span class="ios-pill ${pillCls}">${esc(pillTxt)}</span></div>` +
+      `</div>`;
+
+    let listHtml = '';
+    if (occs.length === 0) {
+      listHtml =
+        `<div class="empty-state" style="padding:26px 16px">` +
+          `<div class="empty-title">全天空闲</div>` +
+          `<div class="empty-desc">该教室在 ${esc(dateStr)} 暂无排课、考试或借用记录，可放心前往自习。</div>` +
+        `</div>`;
+    } else {
+      listHtml =
+        `<div class="room-floor-title" style="padding-top:0">当日占用明细（${occs.length} 项）</div>` +
+        `<div class="room-occ-list">` +
+          occs.map(o => {
+            const badgeCls = o.typeCls === 'exam' ? 'exam' : (o.typeCls === 'borrow' ? 'borrow' : '');
+            return `<div class="room-occ-item">` +
+              `<div class="room-occ-head">` +
+                `<span class="room-occ-time tnum">${esc(o.startTime)} – ${esc(o.endTime)}</span>` +
+                `<span class="room-occ-badge ${badgeCls}">${esc(o.typeLabel)}</span>` +
+              `</div>` +
+              (o.activityName ? `<div class="room-occ-title">${esc(o.activityName)}</div>` : '') +
+              (o.teacherName ? `<div class="room-occ-teacher">教师 / 负责人：${esc(o.teacherName)}</div>` : '') +
+            `</div>`;
+          }).join('') +
+        `</div>`;
+    }
+
+    openModal(room.nameZh || '教室详情', headHtml + listHtml);
+  }
+
+  function openUniAppLoginModal(hint) {
+    const sid = Store.getSid() || '';
+    const savedPwd = Bridge.loadPref('cred_uniapp_pwd') || Bridge.loadPref('custom_jwc_pwd') || '';
+    const html =
+      `<div style="font-size:13.5px;color:var(--label-2);line-height:1.5;margin-bottom:14px">${esc(hint || '查询实时空教室需登录合工大教务移动端（jwglapp.hfut.edu.cn），密码仅保存在本机，成功后自动免密。')}</div>` +
+      `<div class="ios-field">` +
+        `<div class="ios-field-label">学号</div>` +
+        `<input class="ios-input tnum" id="uniSidInput" type="text" value="${esc(sid)}" placeholder="输入学号">` +
+      `</div>` +
+      `<div class="ios-field">` +
+        `<div class="ios-field-label">教务密码</div>` +
+        `<input class="ios-input" id="uniPwdInput" type="password" value="${esc(savedPwd)}" placeholder="通常与统一认证密码相同或为教务独立密码">` +
+      `</div>` +
+      `<div id="uniLoginErr" style="font-size:12.5px;color:var(--red);margin:-4px 0 10px;display:none"></div>` +
+      `<button type="button" class="ios-btn" id="btnUniLoginSubmit">登录并查询空教室</button>`;
+
+    openModal('连接合工大教务', html);
+
+    const submitBtn = $('btnUniLoginSubmit');
+    const errBox = $('uniLoginErr');
+    if (submitBtn) {
+      submitBtn.onclick = async () => {
+        const s = ($('uniSidInput') && $('uniSidInput').value || '').trim();
+        const p = ($('uniPwdInput') && $('uniPwdInput').value) || '';
+        if (!s || !p) {
+          if (errBox) { errBox.textContent = '请填写学号和教务密码'; errBox.style.display = 'block'; }
+          return;
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = '正在登录教务…';
+        if (errBox) errBox.style.display = 'none';
+        try {
+          await uniAppLogin(s, p);
+          if (!Store.getSid()) Bridge.savePref('cred_sid', s);
+          closeModal();
+          toast('教务连接成功，正在查询空教室');
+          loadEmptyRoomBuildings(state.roomCampus, true);
+        } catch (e) {
+          if (errBox) { errBox.textContent = (e && e.message) || '登录失败'; errBox.style.display = 'block'; }
+          submitBtn.disabled = false;
+          submitBtn.textContent = '登录并查询空教室';
+        }
+      };
+    }
+  }
+
   function renderRooms() {
     const pane = $('pane-rooms');
     if (!pane) return;
+
+    const days7 = buildNext7Days();
+    const todayYmd = days7[0].ymd;
+    if (!state.roomDate || !days7.some(d => d.ymd === state.roomDate)) {
+      state.roomDate = todayYmd;
+    }
+    const isToday = state.roomDate === todayYmd;
+    if (!isToday && state.roomSlot === 'now') {
+      state.roomSlot = 's12';
+    }
 
     const campuses = [
       { code: '02', label: '翡翠湖' },
@@ -4766,42 +5383,71 @@ button, input, select {
         `</div>`
       : '';
 
+    const dateBar =
+      `<div class="room-chip-scroll" style="padding-bottom:6px">` +
+        days7.map(d =>
+          `<button class="room-chip compact ${state.roomDate === d.ymd ? 'active' : ''}" data-rdate="${d.ymd}">${esc(d.label)}</button>`
+        ).join('') +
+      `</div>`;
+
+    const visibleSlots = ROOM_TIME_SLOTS.filter(s => !s.todayOnly || isToday);
+    const slotBar =
+      `<div class="room-chip-scroll" style="padding-bottom:8px">` +
+        visibleSlots.map(s =>
+          `<button class="room-chip compact ${state.roomSlot === s.id ? 'active' : ''}" data-rslot="${s.id}">${esc(s.label)}</button>`
+        ).join('') +
+      `</div>`;
+
+    const hasMatchedData = state.roomList &&
+      state.roomList.buildingCode === state.roomBuildingCode &&
+      state.roomList.date === state.roomDate;
+
     let bodyHtml = '';
-    if (state.roomLoading && (!state.roomList || state.roomList.buildingCode !== state.roomBuildingCode)) {
+    if (state.roomLoading && !hasMatchedData) {
       bodyHtml =
         `<div class="empty-state">` +
           ICONS.room +
           `<div class="empty-title">正在查询空教室</div>` +
-          `<div class="empty-desc">正在通过信息门户拉取当前教学楼空闲教室…</div>` +
+          `<div class="empty-desc">${esc(state.roomLoadingHint || '正在从合工大教务拉取实时占用时段，请稍候…')}</div>` +
         `</div>`;
     } else if (state.roomError) {
       bodyHtml =
         `<div class="empty-state">` +
           ICONS.room +
-          `<div class="empty-title">${state.roomNeedCas ? '需要验证教务登录' : '空教室查询失败'}</div>` +
+          `<div class="empty-title">${state.roomNeedUniLogin ? '需要连接合工大教务' : '空教室查询失败'}</div>` +
           `<div class="empty-desc">${esc(state.roomError)}</div>` +
-          `<button class="ios-btn ios-btn-sm" id="btnRoomRetry">${state.roomNeedCas ? '重新登录教务' : '重新查询'}</button>` +
+          `<button class="ios-btn ios-btn-sm" id="btnRoomRetry">${state.roomNeedUniLogin ? '填写教务密码' : '重新查询'}</button>` +
         `</div>`;
     } else if (!state.roomList) {
       bodyHtml =
         `<div class="empty-state">` +
           ICONS.room +
           `<div class="empty-title">实时空教室查询</div>` +
-          `<div class="empty-desc">复用教务统一认证会话，一键查看当前各教学楼空闲教室与座位数。</div>` +
+          `<div class="empty-desc">对接合工大教务真实占用时段，支持按今天及未来 7 天、各节次筛查真正空闲的教室。</div>` +
           `<button class="ios-btn ios-btn-sm" id="btnRoomLoadInit">查询空教室</button>` +
         `</div>`;
     } else {
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
       const allRecs = state.roomList.records || [];
+      const evaluated = allRecs.map(r => ({
+        room: r,
+        status: evalRoomStatus(r, state.roomDate, state.roomSlot, nowMin)
+      }));
+
       const floorSet = Array.from(new Set(allRecs.map(r => Number(r.floor)).filter(n => !isNaN(n) && n > 0))).sort((a, b) => a - b);
       const q = (state.roomSearch || '').trim().toLowerCase();
-      const filtered = allRecs.filter(r => {
-        if (state.roomFloorFilter !== 'ALL' && String(r.floor) !== String(state.roomFloorFilter)) return false;
-        if (q && !String(r.nameZh || '').toLowerCase().includes(q)) return false;
+
+      const baseMatched = evaluated.filter(({ room }) => {
+        if (state.roomFloorFilter !== 'ALL' && String(room.floor) !== String(state.roomFloorFilter)) return false;
+        if (q && !String(room.nameZh || '').toLowerCase().includes(q)) return false;
         return true;
       });
+      const freeCount = baseMatched.filter(x => x.status.isFree).length;
+      const shownList = state.roomShowAll ? baseMatched : baseMatched.filter(x => x.status.isFree);
 
       const searchHtml =
-        `<div class="ios-search-wrap" style="margin-bottom:10px">` +
+        `<div class="ios-search-wrap" style="margin-bottom:8px">` +
           `<div class="ios-search-box">` +
             ICONS.search +
             `<input class="ios-search-input" id="roomSearchInput" type="search" value="${esc(state.roomSearch)}" placeholder="搜索教室号，如 102、305…">` +
@@ -4820,21 +5466,27 @@ button, input, select {
 
       const bldObj = buildings.find(b => b.code === state.roomBuildingCode);
       const bldLabel = bldObj ? bldObj.nameZh : (state.roomBuildingCode || '当前教学楼');
+      const slotObj = ROOM_TIME_SLOTS.find(s => s.id === state.roomSlot);
+      const slotName = slotObj ? slotObj.label : '当前';
       const summaryHtml =
         `<div class="room-summary">` +
-          `<span>${esc(bldLabel)} · 当前空闲 <b style="color:var(--label)">${filtered.length}</b> 间</span>` +
-          `<span class="tnum">${esc(formatTimeAgo(state.roomList.updatedAt))}</span>` +
+          `<span>${esc(bldLabel)} · ${esc(slotName)}空闲 <b style="color:var(--label)">${freeCount}</b> / ${baseMatched.length} 间</span>` +
+          `<button type="button" class="room-toggle-btn" id="btnRoomToggleAll">${state.roomShowAll ? '仅看空闲' : '全部教室'}</button>` +
         `</div>`;
 
-      if (filtered.length === 0) {
+      if (shownList.length === 0) {
+        const emptyHint = !state.roomShowAll && baseMatched.length > 0
+          ? `该时段 ${baseMatched.length} 间教室均被占用，可点右上角「全部教室」查看占用详情，或切换时段/教学楼。`
+          : '可以切换日期、时段、楼层或换一栋教学楼试试。';
         bodyHtml = searchHtml + floorChips + summaryHtml +
-          `<div class="empty-state" style="padding:32px 16px"><div class="empty-title">暂无符合条件的空教室</div><div class="empty-desc">可以切换楼层、清空关键词或换一栋教学楼试试。</div></div>`;
+          `<div class="empty-state" style="padding:32px 16px"><div class="empty-title">暂无符合条件的空教室</div><div class="empty-desc">${esc(emptyHint)}</div></div>`;
       } else {
         const grouped = new Map();
-        filtered.forEach(r => {
-          const fk = (r.floor != null && Number(r.floor) > 0) ? `${Number(r.floor)} 楼` : '其他楼层';
+        shownList.forEach(entry => {
+          const fl = Number(entry.room.floor);
+          const fk = (!isNaN(fl) && fl > 0) ? `${fl} 楼` : '教室列表';
           if (!grouped.has(fk)) grouped.set(fk, []);
-          grouped.get(fk).push(r);
+          grouped.get(fk).push(entry);
         });
         const sortedGroups = Array.from(grouped.entries()).sort((a, b) => {
           const na = parseInt(a[0], 10) || 999;
@@ -4842,15 +5494,20 @@ button, input, select {
           return na - nb;
         });
 
-        const groupsHtml = sortedGroups.map(([floorTitle, items]) => {
-          const sortedItems = items.slice().sort((a, b) => String(a.nameZh || '').localeCompare(String(b.nameZh || ''), 'zh-CN', { numeric: true }));
-          return `<div class="room-floor-title">${esc(floorTitle)} · ${sortedItems.length} 间</div>` +
+        const groupsHtml = sortedGroups.map(([floorTitle, entries]) => {
+          const sortedEntries = entries.slice().sort((a, b) => {
+            if (a.status.isFree !== b.status.isFree) return a.status.isFree ? -1 : 1;
+            return String(a.room.nameZh || '').localeCompare(String(b.room.nameZh || ''), 'zh-CN', { numeric: true });
+          });
+          return `<div class="room-floor-title">${esc(floorTitle)} · ${sortedEntries.length} 间</div>` +
             `<div class="room-grid">` +
-              sortedItems.map(r => {
-                const seats = Number(r.seatsForLesson) > 0 ? `${r.seatsForLesson} 座` : '空闲可用';
-                return `<div class="room-card">` +
-                  `<div class="room-card-top"><div class="room-name">${esc(r.nameZh || '教室')}</div><span class="room-dot"></span></div>` +
-                  `<div class="room-meta tnum">${esc(seats)}</div>` +
+              sortedEntries.map(({ room, status }) => {
+                const metaCls = status.isFree ? 'is-free' : (status.dotCls === 'exam' ? 'is-exam' : 'is-busy');
+                const subLine = status.subText || (room.seatsForLesson > 0 ? `${room.seatsForLesson} 座` : '点看全天安排');
+                return `<div class="room-card ${status.isFree ? '' : 'is-occupied'}" data-roomid="${esc(String(room.id != null ? room.id : room.nameZh))}">` +
+                  `<div class="room-card-top"><div class="room-name">${esc(room.nameZh || '教室')}</div><span class="room-dot ${status.dotCls}"></span></div>` +
+                  `<div class="room-meta tnum ${metaCls}">${esc(status.statusText)}</div>` +
+                  `<div class="room-sub-meta tnum">${esc(subLine)}</div>` +
                 `</div>`;
               }).join('') +
             `</div>`;
@@ -4860,7 +5517,7 @@ button, input, select {
       }
     }
 
-    pane.innerHTML = campusSeg + buildingBar + bodyHtml;
+    pane.innerHTML = campusSeg + buildingBar + dateBar + slotBar + bodyHtml;
 
     Array.from(pane.querySelectorAll('[data-rcampus]')).forEach(btn => {
       btn.onclick = () => {
@@ -4880,12 +5537,39 @@ button, input, select {
     Array.from(pane.querySelectorAll('[data-rbld]')).forEach(btn => {
       btn.onclick = () => {
         const nextCode = btn.dataset.rbld;
-        if (state.roomBuildingCode === nextCode && state.roomList) return;
+        if (state.roomBuildingCode === nextCode && hasMatchedData) return;
         state.roomBuildingCode = nextCode;
         state.roomFloorFilter = 'ALL';
         state.roomSearch = '';
         Bridge.savePref('room_building', nextCode);
-        loadEmptyRooms(nextCode, false);
+        loadEmptyRooms(nextCode, state.roomDate, false);
+      };
+    });
+
+    Array.from(pane.querySelectorAll('[data-rdate]')).forEach(btn => {
+      btn.onclick = () => {
+        const nextDate = btn.dataset.rdate;
+        if (state.roomDate === nextDate) return;
+        state.roomDate = nextDate;
+        if (nextDate === todayYmd && state.roomSlot === 's12') {
+          state.roomSlot = 'now';
+        } else if (nextDate !== todayYmd && state.roomSlot === 'now') {
+          state.roomSlot = 's12';
+        }
+        if (state.roomBuildingCode) {
+          loadEmptyRooms(state.roomBuildingCode, nextDate, false);
+        } else {
+          renderRooms();
+        }
+      };
+    });
+
+    Array.from(pane.querySelectorAll('[data-rslot]')).forEach(btn => {
+      btn.onclick = () => {
+        const nextSlot = btn.dataset.rslot;
+        if (state.roomSlot === nextSlot) return;
+        state.roomSlot = nextSlot;
+        renderRooms();
       };
     });
 
@@ -4893,6 +5577,23 @@ button, input, select {
       btn.onclick = () => {
         state.roomFloorFilter = btn.dataset.rfloor;
         renderRooms();
+      };
+    });
+
+    const toggleBtn = $('btnRoomToggleAll');
+    if (toggleBtn) {
+      toggleBtn.onclick = () => {
+        state.roomShowAll = !state.roomShowAll;
+        renderRooms();
+      };
+    }
+
+    Array.from(pane.querySelectorAll('[data-roomid]')).forEach(card => {
+      card.onclick = () => {
+        const rid = card.dataset.roomid;
+        const recs = (state.roomList && state.roomList.records) || [];
+        const target = recs.find(r => String(r.id != null ? r.id : r.nameZh) === rid);
+        if (target) openRoomDetailModal(target, state.roomDate);
       };
     });
 
@@ -4923,8 +5624,8 @@ button, input, select {
     const retryBtn = $('btnRoomRetry');
     if (retryBtn) {
       retryBtn.onclick = () => {
-        if (state.roomNeedCas) {
-          openLoginModal('教务统一认证会话已过期，重新验证后即可查询空教室。');
+        if (state.roomNeedUniLogin) {
+          openUniAppLoginModal(state.roomError);
         } else {
           loadEmptyRoomBuildings(state.roomCampus, true);
         }
@@ -6464,9 +7165,11 @@ button, input, select {
       state.electricError = '';
       state.roomBuildings = {};
       state.roomBuildingCode = '';
+      state.roomCache = {};
       state.roomList = null;
       state.roomError = '';
       state.roomNeedCas = false;
+      state.roomNeedUniLogin = false;
       state.roomFloorFilter = 'ALL';
       state.roomSearch = '';
       state.personData = null;
@@ -6962,28 +7665,50 @@ button, input, select {
     }
   }
 
-  async function loadEmptyRooms(buildingCode, showToast) {
+  async function loadEmptyRooms(buildingCode, dateStr, forceRefresh) {
     const code = buildingCode || state.roomBuildingCode;
     if (!code) return;
+    const ymd = dateStr || state.roomDate || formatLocalYMD(new Date());
+    state.roomDate = ymd;
+    const cacheKey = `${state.roomCampus}_${code}_${ymd}`;
+    const cached = state.roomCache[cacheKey];
+    if (!forceRefresh && cached && (Date.now() - cached.updatedAt < 10 * 60 * 1000)) {
+      state.roomList = cached;
+      state.roomError = '';
+      state.roomNeedUniLogin = false;
+      renderRooms();
+      renderTopBar();
+      return;
+    }
     if (state.roomLoading) return;
     state.roomLoading = true;
+    state.roomLoadingHint = '正在从合工大教务拉取教室实时占用时段，请稍候…';
     state.roomError = '';
     state.roomNeedCas = false;
+    state.roomNeedUniLogin = false;
     renderRooms();
     try {
-      const records = await fetchOneEmptyRooms(code);
-      state.roomList = {
+      const records = await fetchUniAppEmptyRooms(state.roomCampus, code, ymd);
+      const payload = {
         buildingCode: code,
+        date: ymd,
         records,
         updatedAt: Date.now()
       };
-      if (showToast) toast('空教室已更新');
+      state.roomCache[cacheKey] = payload;
+      state.roomList = payload;
+      if (forceRefresh) toast('空教室已更新');
     } catch (e) {
-      state.roomError = e.message || '空教室查询失败';
-      state.roomNeedCas = !!(e && e.needCas);
-      toast(state.roomError);
+      state.roomError = (e && e.message) || '空教室查询失败';
+      state.roomNeedUniLogin = !!(e && e.needUniLogin);
+      if (state.roomNeedUniLogin) {
+        openUniAppLoginModal(state.roomError);
+      } else {
+        toast(state.roomError);
+      }
     } finally {
       state.roomLoading = false;
+      state.roomLoadingHint = '';
       renderRooms();
       renderTopBar();
     }
@@ -6991,15 +7716,19 @@ button, input, select {
 
   async function loadEmptyRoomBuildings(campusCode, forceRefresh) {
     const campus = campusCode || state.roomCampus || '02';
+    const ymd = state.roomDate || formatLocalYMD(new Date());
+    state.roomDate = ymd;
     if (state.roomLoading) return;
     state.roomLoading = true;
+    state.roomLoadingHint = '正在连接合工大教务并获取教学楼与占用信息…';
     state.roomError = '';
     state.roomNeedCas = false;
+    state.roomNeedUniLogin = false;
     renderRooms();
     try {
       let buildings = state.roomBuildings[campus];
       if (!buildings || buildings.length === 0 || forceRefresh) {
-        buildings = await fetchOneBuildings(campus);
+        buildings = await fetchUniAppBuildings(campus);
         state.roomBuildings[campus] = buildings;
       }
       if (!buildings || buildings.length === 0) {
@@ -7009,19 +7738,33 @@ button, input, select {
       const picked = buildings.find(b => b.code === savedCode) || buildings[0];
       state.roomBuildingCode = picked.code;
       Bridge.savePref('room_building', picked.code);
-      const records = await fetchOneEmptyRooms(picked.code);
-      state.roomList = {
-        buildingCode: picked.code,
-        records,
-        updatedAt: Date.now()
-      };
+      const cacheKey = `${campus}_${picked.code}_${ymd}`;
+      const cached = state.roomCache[cacheKey];
+      if (!forceRefresh && cached && (Date.now() - cached.updatedAt < 10 * 60 * 1000)) {
+        state.roomList = cached;
+      } else {
+        const records = await fetchUniAppEmptyRooms(campus, picked.code, ymd);
+        const payload = {
+          buildingCode: picked.code,
+          date: ymd,
+          records,
+          updatedAt: Date.now()
+        };
+        state.roomCache[cacheKey] = payload;
+        state.roomList = payload;
+      }
       if (forceRefresh) toast('空教室已更新');
     } catch (e) {
-      state.roomError = e.message || '教学楼列表加载失败';
-      state.roomNeedCas = !!(e && e.needCas);
-      if (forceRefresh) toast(state.roomError);
+      state.roomError = (e && e.message) || '教学楼列表加载失败';
+      state.roomNeedUniLogin = !!(e && e.needUniLogin);
+      if (state.roomNeedUniLogin) {
+        openUniAppLoginModal(state.roomError);
+      } else if (forceRefresh) {
+        toast(state.roomError);
+      }
     } finally {
       state.roomLoading = false;
+      state.roomLoadingHint = '';
       renderRooms();
       renderTopBar();
     }
@@ -7149,7 +7892,7 @@ button, input, select {
         if (!state.roomBuildings[state.roomCampus] || !state.roomBuildingCode) {
           await loadEmptyRoomBuildings(state.roomCampus, true);
         } else {
-          await loadEmptyRooms(state.roomBuildingCode, true);
+          await loadEmptyRooms(state.roomBuildingCode, state.roomDate, true);
         }
       } finally {
         $('btnRefresh').classList.remove('spinning');
@@ -7210,8 +7953,8 @@ button, input, select {
       const buildings = state.roomBuildings[state.roomCampus];
       if (!buildings || buildings.length === 0) {
         loadEmptyRoomBuildings(state.roomCampus, false);
-      } else if (!state.roomList || state.roomList.buildingCode !== state.roomBuildingCode) {
-        loadEmptyRooms(state.roomBuildingCode || buildings[0].code, false);
+      } else if (!state.roomList || state.roomList.buildingCode !== state.roomBuildingCode || state.roomList.date !== state.roomDate) {
+        loadEmptyRooms(state.roomBuildingCode || buildings[0].code, state.roomDate, false);
       }
     } else if (tabId === 'card' && (Bridge.loadHxToken() || Store.getHxPwd())) {
       if (!state.cardData) {
@@ -7277,6 +8020,7 @@ button, input, select {
     state.personData = Store.getJson('person_info');
     state.roomCampus = Bridge.loadPref('room_campus') || '02';
     state.roomBuildingCode = Bridge.loadPref('room_building') || '';
+    state.roomDate = formatLocalYMD(new Date());
 
     renderAll();
     updateSettingsRedDot();
