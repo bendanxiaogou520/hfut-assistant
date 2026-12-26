@@ -4211,36 +4211,92 @@ button, input, select {
     throw err;
   }
 
+  async function fetchJwcPlainPassword() {
+    try {
+      let html = '';
+      await withJwcAutoRenew(async () => {
+        const res = await Bridge.fetch(JWC + '/my/account');
+        if (res.code === 302 || isLoginHtml(res.body || '')) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        if (res.code !== 200 || !res.body) {
+          throw new Error(`HTTP ${res.code}`);
+        }
+        html = res.body;
+      });
+      if (!html) return '';
+      let pwd = '';
+      try {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const el = doc.querySelector('form#save-form input#plainPassword, input#plainPassword, input[name="plainPassword"]');
+        if (el) pwd = String(el.getAttribute('value') || el.value || '').trim();
+      } catch (e) {}
+      if (!pwd) {
+        const m1 = html.match(/id=["']plainPassword["'][^>]*value=["']([^"']+)["']/i);
+        const m2 = html.match(/value=["']([^"']+)["'][^>]*id=["']plainPassword["']/i);
+        pwd = ((m1 && m1[1]) || (m2 && m2[1]) || '').trim();
+      }
+      if (pwd) {
+        Bridge.savePref('cred_uniapp_pwd', pwd);
+        addLog('jwcPlainPwd', 200, 'fetched');
+      }
+      return pwd;
+    } catch (e) {
+      addLog('jwcPlainPwd', 0, (e && e.message) || 'skip');
+      return '';
+    }
+  }
+
+  function deriveDefaultJwcPwd() {
+    const p = state.personData || Store.getJson('person_info');
+    const cid = p && p.chineseId ? String(p.chineseId).trim() : '';
+    if (cid.length >= 6) return 'Hfut@#$%' + cid.slice(-6);
+    return '';
+  }
+
   async function ensureUniAppToken(forceRenew) {
     let tok = !forceRenew ? Bridge.loadPref('uniapp_token') : '';
     if (tok) return tok;
     const sid = Store.getSid();
     if (!sid) {
-      const err = new Error('请先输入学号和教务密码以查询实时空教室');
+      const err = new Error('请先在课表页登录教务系统，或直接填写学号和教务密码');
       err.needUniLogin = true;
       throw err;
     }
-    const candidates = [];
-    [Bridge.loadPref('cred_uniapp_pwd'), Bridge.loadPref('custom_jwc_pwd'), Store.getPwd()].forEach(p => {
-      if (p && !candidates.includes(p)) candidates.push(p);
-    });
-    if (candidates.length === 0) {
-      const err = new Error('需要登录合工大教务移动端以获取教室实时占用信息');
-      err.needUniLogin = true;
-      throw err;
-    }
-    let lastErr = null;
-    for (const pwd of candidates) {
+    const tried = new Set();
+    const tryPwd = async (pwd) => {
+      const clean = String(pwd || '').trim();
+      if (!clean || tried.has(clean)) return '';
+      tried.add(clean);
       try {
-        return await uniAppLogin(sid, pwd);
+        return await uniAppLogin(sid, clean);
       } catch (e) {
-        lastErr = e;
         if (!e || !e.needUniLogin) throw e;
+        return '';
       }
+    };
+
+    // 1. 先尝试本机已存教务密码 / 密码本备忘
+    for (const p of [Bridge.loadPref('cred_uniapp_pwd'), Bridge.loadPref('custom_jwc_pwd')]) {
+      const t = await tryPwd(p);
+      if (t) return t;
     }
-    const err = new Error('已存密码无法登录教务移动端，请填写一次教务密码（保存后自动免密）');
+
+    // 2. 自动复用现有教务会话从 /my/account 提取真实教务移动端密码
+    const fetchedPwd = await fetchJwcPlainPassword();
+    if (fetchedPwd) {
+      const t = await tryPwd(fetchedPwd);
+      if (t) return t;
+    }
+
+    // 3. 兜底尝试默认规则（Hfut@#$% + 身份证后6位）及统一认证密码
+    for (const p of [deriveDefaultJwcPwd(), Store.getPwd()]) {
+      const t = await tryPwd(p);
+      if (t) return t;
+    }
+
+    const err = new Error('未能自动获取教务移动端密码（它不是统一认证密码，默认格式为 Hfut@#$% + 身份证后6位）。可先刷新一次课表再试，或在下方手动填写。');
     err.needUniLogin = true;
-    err.cause = lastErr;
     throw err;
   }
 
@@ -5304,24 +5360,51 @@ button, input, select {
 
   function openUniAppLoginModal(hint) {
     const sid = Store.getSid() || '';
-    const savedPwd = Bridge.loadPref('cred_uniapp_pwd') || Bridge.loadPref('custom_jwc_pwd') || '';
+    const savedPwd = Bridge.loadPref('cred_uniapp_pwd') || Bridge.loadPref('custom_jwc_pwd') || deriveDefaultJwcPwd() || '';
     const html =
-      `<div style="font-size:13.5px;color:var(--label-2);line-height:1.5;margin-bottom:14px">${esc(hint || '查询实时空教室需登录合工大教务移动端（jwglapp.hfut.edu.cn），密码仅保存在本机，成功后自动免密。')}</div>` +
+      `<div style="font-size:13.5px;color:var(--label-2);line-height:1.5;margin-bottom:14px">${esc(hint || '查询实时空教室需连接合工大教务移动端（密码不是统一认证密码，默认格式为 Hfut@#$% + 身份证后 6 位，通常可自动从教务系统获取）。')}</div>` +
       `<div class="ios-field">` +
         `<div class="ios-field-label">学号</div>` +
         `<input class="ios-input tnum" id="uniSidInput" type="text" value="${esc(sid)}" placeholder="输入学号">` +
       `</div>` +
       `<div class="ios-field">` +
-        `<div class="ios-field-label">教务密码</div>` +
-        `<input class="ios-input" id="uniPwdInput" type="password" value="${esc(savedPwd)}" placeholder="通常与统一认证密码相同或为教务独立密码">` +
+        `<div class="ios-field-label">教务移动端密码</div>` +
+        `<input class="ios-input" id="uniPwdInput" type="password" value="${esc(savedPwd)}" placeholder="默认 Hfut@#$% + 身份证后6位">` +
       `</div>` +
       `<div id="uniLoginErr" style="font-size:12.5px;color:var(--red);margin:-4px 0 10px;display:none"></div>` +
-      `<button type="button" class="ios-btn" id="btnUniLoginSubmit">登录并查询空教室</button>`;
+      `<button type="button" class="ios-btn" id="btnUniLoginSubmit">登录并查询空教室</button>` +
+      `<button type="button" class="ios-btn ios-btn-ghost" id="btnUniAutoFetch" style="margin-top:8px">从教务系统自动获取密码</button>`;
 
     openModal('连接合工大教务', html);
 
     const submitBtn = $('btnUniLoginSubmit');
+    const autoBtn = $('btnUniAutoFetch');
     const errBox = $('uniLoginErr');
+    if (autoBtn) {
+      autoBtn.onclick = async () => {
+        autoBtn.disabled = true;
+        autoBtn.textContent = '正在从教务系统获取…';
+        if (errBox) errBox.style.display = 'none';
+        try {
+          const p = await fetchJwcPlainPassword();
+          if (!p) {
+            if (errBox) { errBox.textContent = '教务会话未登录或已过期，请先去课表页点右上角刷新登录教务系统。'; errBox.style.display = 'block'; }
+          } else {
+            if ($('uniPwdInput')) $('uniPwdInput').value = p;
+            toast('已自动获取教务密码，正在登录…');
+            const s = ($('uniSidInput') && $('uniSidInput').value || Store.getSid() || '').trim();
+            await uniAppLogin(s, p);
+            closeModal();
+            loadEmptyRoomBuildings(state.roomCampus, true);
+          }
+        } catch (e) {
+          if (errBox) { errBox.textContent = (e && e.message) || '自动获取失败'; errBox.style.display = 'block'; }
+        } finally {
+          autoBtn.disabled = false;
+          autoBtn.textContent = '从教务系统自动获取密码';
+        }
+      };
+    }
     if (submitBtn) {
       submitBtn.onclick = async () => {
         const s = ($('uniSidInput') && $('uniSidInput').value || '').trim();
