@@ -70,8 +70,8 @@ public class MainActivity extends Activity {
     private static final String JWC  = "http://jxglstu.hfut.edu.cn/eams5-student";
     private static final String CAS  = "https://cas.hfut.edu.cn";
     private static final String ONE  = "https://one.hfut.edu.cn";
-    private static final int BUNDLED_WEB_CODE = 5;
-    private static final String BUNDLED_WEB_VERSION = "1.8.0.5";
+    private static final int BUNDLED_WEB_CODE = 20;
+    private static final String BUNDLED_WEB_VERSION = "1.8.1.20";
     private static final String[] MANIFEST_URLS = {
             "https://gh-proxy.org/https://raw.githubusercontent.com/bendanxiaogou520/hfut-assistant-updates/main/version.json",
             "https://gh-proxy.com/https://raw.githubusercontent.com/bendanxiaogou520/hfut-assistant-updates/main/version.json",
