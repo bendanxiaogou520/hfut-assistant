@@ -1,0 +1,35 @@
+name: Bug 反馈 / Bug Report
+description: 反馈闪退、接口异常、显示错位或兼容性问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "请勿在 Issue 中贴出你的真实学号、密码或完整 Cookie / Token。"
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本 / App Version
+      placeholder: "例如 v1.9.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 手机型号与系统版本 / Device & Android Version
+      placeholder: "例如 iQOO / Android 15"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤与现象 / Steps to Reproduce
+      placeholder: "1. 打开 ...\n2. 点击 ...\n3. 出现 ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期表现 / Expected Behavior
+    validations:
+      required: false

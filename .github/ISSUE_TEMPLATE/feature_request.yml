@@ -1,0 +1,21 @@
+name: 功能建议 / Feature Request
+description: 提出新的只读查询功能或界面体验优化想法
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "注意：本项目坚持严格只读与轻量原则，不接受选课/抢课/充值等写操作需求。"
+  - type: textarea
+    id: summary
+    attributes:
+      label: 需求描述 / Problem or Idea
+      placeholder: "希望增加什么功能，或优化哪一处体验？"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 使用场景或参考方案 / Context & Details
+    validations:
+      required: false
