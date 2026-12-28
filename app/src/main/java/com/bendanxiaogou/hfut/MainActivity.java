@@ -1,5 +1,6 @@
 package com.bendanxiaogou.hfut;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -7,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -70,8 +72,9 @@ public class MainActivity extends Activity {
     private static final String JWC  = "http://jxglstu.hfut.edu.cn/eams5-student";
     private static final String CAS  = "https://cas.hfut.edu.cn";
     private static final String ONE  = "https://one.hfut.edu.cn";
-    private static final int BUNDLED_WEB_CODE = 20;
-    private static final String BUNDLED_WEB_VERSION = "1.8.1.20";
+    private static final int BUNDLED_WEB_CODE = 21;
+    private static final String BUNDLED_WEB_VERSION = "1.9.0.21";
+    private static final int REQ_CODE_CALENDAR = 2041;
     private static final String[] MANIFEST_URLS = {
             "https://gh-proxy.org/https://raw.githubusercontent.com/bendanxiaogou520/hfut-assistant-updates/main/version.json",
             "https://gh-proxy.com/https://raw.githubusercontent.com/bendanxiaogou520/hfut-assistant-updates/main/version.json",
@@ -98,6 +101,9 @@ public class MainActivity extends Activity {
     private Runnable otaWatchdog;
     private boolean usingOtaWeb = false;
     private String pendingInstallApkPath = null;
+    private String pendingCalAction = null;
+    private String pendingCalEventsJson = null;
+    private String pendingCalCallbackId = null;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -163,6 +169,85 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(this), "Native");
         web.loadUrl(resolveStartUrl());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && "schedule".equals(intent.getStringExtra("target_tab"))) {
+            runOnUiThread(() -> {
+                if (web != null) {
+                    web.evaluateJavascript("if(typeof window.__openTab==='function')window.__openTab('schedule');", null);
+                }
+            });
+        }
+    }
+
+    private boolean hasCalendarPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        return checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void executeCalendarAction(final String action, final String eventsJson, final String callbackId) {
+        if (!hasCalendarPermission()) {
+            pendingCalAction = action;
+            pendingCalEventsJson = eventsJson;
+            pendingCalCallbackId = callbackId;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    requestPermissions(new String[]{
+                            Manifest.permission.READ_CALENDAR,
+                            Manifest.permission.WRITE_CALENDAR
+                    }, REQ_CODE_CALENDAR);
+                }
+            });
+            return;
+        }
+        pool.execute(() -> {
+            try {
+                if ("import".equals(action)) {
+                    JSONObject res = CalendarSyncHelper.importEvents(this, eventsJson);
+                    callBack(callbackId, 200, res.toString());
+                } else if ("clear".equals(action)) {
+                    int deleted = CalendarSyncHelper.clearEventsByTag(this, CalendarSyncHelper.TAG_BASE);
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("deleted", deleted);
+                    callBack(callbackId, 200, res.toString());
+                }
+            } catch (Exception e) {
+                callBack(callbackId, 200, errorJson(e.getMessage(), null));
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CODE_CALENDAR && pendingCalCallbackId != null) {
+            final String action = pendingCalAction;
+            final String eventsJson = pendingCalEventsJson;
+            final String cbId = pendingCalCallbackId;
+            pendingCalAction = null;
+            pendingCalEventsJson = null;
+            pendingCalCallbackId = null;
+            boolean granted = grantResults != null && grantResults.length > 0;
+            if (granted) {
+                for (int r : grantResults) {
+                    if (r != PackageManager.PERMISSION_GRANTED) {
+                        granted = false;
+                        break;
+                    }
+                }
+            }
+            if (granted && hasCalendarPermission()) {
+                executeCalendarAction(action, eventsJson, cbId);
+            } else {
+                callBack(cbId, 200, errorJson("未授予日历权限，请在手机系统设置中允许访问日历", null));
+            }
+        }
     }
 
     @Override
@@ -968,6 +1053,24 @@ public class MainActivity extends Activity {
             boolean ok = act.triggerApkInstall(f);
             if (ok) act.pendingInstallApkPath = null;
             return ok;
+        }
+
+        @JavascriptInterface
+        public void syncTodaySchedule(final String summaryJson, final String todayCoursesJson, final String dateYmd) {
+            act.pool.execute(() -> {
+                ScheduleHubStore.save(act, summaryJson, todayCoursesJson, dateYmd);
+                TodayScheduleWidgetProvider.refreshAll(act);
+            });
+        }
+
+        @JavascriptInterface
+        public void importToSystemCalendar(final String eventsJson, final String callbackId) {
+            act.executeCalendarAction("import", eventsJson, callbackId);
+        }
+
+        @JavascriptInterface
+        public void clearAppCalendarEvents(final String callbackId) {
+            act.executeCalendarAction("clear", null, callbackId);
         }
     }
 

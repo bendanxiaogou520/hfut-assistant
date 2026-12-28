@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">工大助手</string>
+    <string name="widget_schedule_label">今日课表</string>
+    <string name="widget_schedule_desc">在桌面查看今日剩余课程与上课时间地点</string>
 </resources>

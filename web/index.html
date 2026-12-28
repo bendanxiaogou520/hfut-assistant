@@ -2525,6 +2525,253 @@ button, input, select {
   font-size: 12px;
   color: var(--label-2);
 }
+
+/* ========================================================
+   v1.9.0 GPA 模拟器 & 系统日历操作条（Apple iOS HIG）
+   ======================================================== */
+.cal-sync-bar {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.cal-sync-btn {
+  flex: 1;
+  min-height: 38px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--tint);
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.cal-sync-btn:active {
+  background: var(--fill);
+}
+
+.cal-sync-btn.danger {
+  color: var(--red);
+  flex: 0 0 auto;
+  padding: 0 14px;
+}
+
+.cal-sync-btn .svg-ico {
+  width: 16px;
+  height: 16px;
+}
+
+.gpa-sim-entry {
+  margin-bottom: 12px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.gpa-sim-entry:active {
+  background: var(--fill);
+}
+
+.gpa-sim-entry-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gpa-sim-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--tint-soft);
+  color: var(--tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gpa-sim-ico .svg-ico {
+  width: 18px;
+  height: 18px;
+}
+
+.gpa-sim-hero {
+  background: var(--sheet-card);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.gpa-sim-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gpa-sim-main-val {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  color: var(--label);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gpa-delta {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--label-2);
+}
+
+.gpa-delta.up {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.gpa-delta.down {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.gpa-sim-reset {
+  border: none;
+  background: var(--fill-2);
+  color: var(--tint);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.gpa-sim-reset:active {
+  background: var(--fill);
+}
+
+.gpa-sim-reset .svg-ico {
+  width: 14px;
+  height: 14px;
+}
+
+.gpa-sim-metrics {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--sep);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.gpa-sim-m-lbl {
+  font-size: 11.5px;
+  color: var(--label-2);
+}
+
+.gpa-sim-m-val {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.gpa-sim-row {
+  padding: 11px 14px;
+  border-bottom: 0.5px solid var(--sep);
+}
+
+.gpa-sim-row:last-child {
+  border-bottom: none;
+}
+
+.gpa-sim-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gpa-sim-inputs {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gpa-mini-input,
+.gpa-mini-select {
+  height: 32px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 8px;
+  background: var(--fill-2);
+  color: var(--label);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.gpa-mini-input:focus,
+.gpa-mini-select:focus {
+  background: var(--fill);
+}
+
+.gpa-mode-seg {
+  display: inline-flex;
+  background: var(--fill-2);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.gpa-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--label-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gpa-mode-btn.active {
+  background: var(--surface);
+  color: var(--tint);
+}
+
+.gpa-mode-btn.active.warn {
+  color: var(--orange);
+}
+
+.gpa-mode-btn.active.danger {
+  color: var(--red);
+}
+
+.gpa-base-excluded {
+  opacity: 0.48;
+  text-decoration: line-through;
+}
 </style>
 <script>
 (function(){
@@ -2631,64 +2878,11 @@ button, input, select {
     alert:    '<svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
     eye:      '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>',
     eyeOff:   '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"/><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7c1.4 0 2.7-.3 3.9-.8"/></svg>',
-    copy:     '<svg class="svg-ico" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    copy:     '<svg class="svg-ico" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    sliders:  '<svg class="svg-ico" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2.2" fill="currentColor"/></svg>',
+    calPlus:  '<svg class="svg-ico" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><line x1="8" y1="2.5" x2="8" y2="6"/><line x1="16" y1="2.5" x2="16" y2="6"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><line x1="12" y1="12.5" x2="12" y2="17.5"/><line x1="9.5" y1="15" x2="14.5" y2="15"/></svg>',
+    rotateCcw:'<svg class="svg-ico" viewBox="0 0 24 24"><polyline points="3 7 3 12 8 12"/><path d="M3.5 12A8.5 8.5 0 1 1 6 18"/></svg>'
   };
-
-  /* 车辆 25-1 班 2026 秋季额外实验 & 工训课表（48 节，与 课表.md 逐项对齐） */
-  const BUILTIN_EXTRA_25_1 = [
-    // 12 项电工实验
-    ['2026-10-18', 930, 1100, '电工实验 A1 叠加和戴维南', 'B座B203', '', '电工实验'],
-    ['2026-10-18', 1100, 1230, '电工实验 A2 R、C电路暂态响应', 'B座B203', '', '电工实验'],
-    ['2026-10-24', 1630, 1800, '电工实验 A5 异步电动机点动、自锁控制', 'B座B105', '', '电工实验'],
-    ['2026-11-02', 1550, 1720, '电工实验 A3 单相交流电路', 'B座B105', '', '电工实验'],
-    ['2026-11-05', 1400, 1530, '电工实验 A4 三相交流电路', 'B座B105', '', '电工实验'],
-    ['2026-11-19', 800, 930, '电工实验 A6 常用电子仪器仪表使用', 'B座B303', '', '电工实验'],
-    ['2026-11-19', 950, 1120, '电工实验 A7 晶体管共射极单管放大器', 'B座B303', '', '电工实验'],
-    ['2026-11-21', 1500, 1630, '电工实验 A8 集成运放在运算方面的应用', 'B座B303', '', '电工实验'],
-    ['2026-11-21', 1630, 1800, '电工实验 A9 直流稳压电源', 'B座B303', '', '电工实验'],
-    ['2026-11-24', 950, 1120, '电工实验 A10 TTL门电路及组合逻辑电路', 'A座A401', '', '电工实验'],
-    ['2026-11-26', 800, 930, '电工实验 A11 触发器功能测试移位寄存器', 'A座A402', '', '电工实验'],
-    ['2026-12-01', 950, 1120, '电工实验 A12 计数器', 'A座A402', '', '电工实验'],
-    // 理论力学B实验 & 材料力学C实验
-    ['2026-11-07', 1400, 1730, '理论力学B 实验（第一次）', '翡翠湖校区', '', '力学实验'],
-    ['2026-12-24', 1400, 1730, '理论力学B 实验（第二次）', '翡翠湖校区', '', '力学实验'],
-    ['2026-11-08', 800, 1140, '材料力学C 实验（第一次）', '翡翠湖校区', '', '力学实验'],
-    // 工训概论课
-    ['2026-09-09', 1400, 1540, '工训概论课', '工程素质教育中心车工教室', '任泰安', '工程训练B'],
-    // 32 个半天工训车间实操
-    ['2026-09-19', 800, 1120, '工训 · 钳工1', '工程训练中心', '', '工程训练B'],
-    ['2026-09-19', 1400, 1720, '工训 · 钳工2', '工程训练中心', '', '工程训练B'],
-    ['2026-09-21', 800, 1120, '工训 · 车铣1', '工程训练中心', '', '工程训练B'],
-    ['2026-09-23', 1400, 1720, '工训 · 车铣2', '工程训练中心', '', '工程训练B'],
-    ['2026-09-28', 800, 1120, '工训 · 车铣3', '工程训练中心', '', '工程训练B'],
-    ['2026-10-12', 800, 1120, '工训 · 车铣4', '工程训练中心', '', '工程训练B'],
-    ['2026-10-17', 800, 1120, '工训 · 车铣5', '工程训练中心', '', '工程训练B'],
-    ['2026-10-17', 1400, 1720, '工训 · 车铣6', '工程训练中心', '', '工程训练B'],
-    ['2026-10-19', 800, 1120, '工训 · 车铣7', '工程训练中心', '', '工程训练B'],
-    ['2026-10-25', 800, 1120, '工训 · 数控铣1', '工程训练中心', '', '工程训练B'],
-    ['2026-10-25', 1400, 1720, '工训 · 数控铣2', '工程训练中心', '', '工程训练B'],
-    ['2026-10-31', 800, 1120, '工训 · 数控铣3', '工程训练中心', '', '工程训练B'],
-    ['2026-10-31', 1400, 1720, '工训 · 数控铣4', '工程训练中心', '', '工程训练B'],
-    ['2026-11-02', 800, 1120, '工训 · 钳工3', '工程训练中心', '', '工程训练B'],
-    ['2026-11-04', 1400, 1720, '工训 · 钳工4', '工程训练中心', '', '工程训练B'],
-    ['2026-11-07', 800, 1120, '工训 · 热处理', '工程训练中心', '', '工程训练B'],
-    ['2026-11-22', 800, 1120, '工训 · 数控车1', '工程训练中心', '', '工程训练B'],
-    ['2026-11-22', 1400, 1720, '工训 · 数控车2', '工程训练中心', '', '工程训练B'],
-    ['2026-11-28', 810, 1140, '工训 · 铸造1', '工程训练中心', '', '工程训练B'],
-    ['2026-11-28', 1400, 1730, '工训 · 铸造2', '工程训练中心', '', '工程训练B'],
-    ['2026-11-29', 800, 1120, '工训 · 数控车3', '工程训练中心', '', '工程训练B'],
-    ['2026-11-29', 1400, 1720, '工训 · 数控车4', '工程训练中心', '', '工程训练B'],
-    ['2026-12-02', 1400, 1720, '工训 · 先进制造技术1', '工程训练中心', '', '工程训练B'],
-    ['2026-12-04', 1400, 1720, '工训 · 先进制造技术2', '工程训练中心', '', '工程训练B'],
-    ['2026-12-09', 1400, 1730, '工训 · 铸造3', '工程训练中心', '', '工程训练B'],
-    ['2026-12-10', 810, 1140, '工训 · 铸造4', '工程训练中心', '', '工程训练B'],
-    ['2026-12-10', 1400, 1730, '工训 · 铸造5', '工程训练中心', '', '工程训练B'],
-    ['2026-12-13', 800, 1120, '工训 · 焊锻1', '工程训练中心', '', '工程训练B'],
-    ['2026-12-13', 1400, 1720, '工训 · 焊锻2', '工程训练中心', '', '工程训练B'],
-    ['2026-12-16', 1400, 1720, '工训 · 电工', '工程训练中心', '', '工程训练B'],
-    ['2026-12-26', 800, 1120, '工训 · 智能制造技术1', '工程训练中心', '', '工程训练B'],
-    ['2026-12-26', 1400, 1720, '工训 · 智能制造技术2', '工程训练中心', '', '工程训练B']
-  ];
 
   /* 可扩展 Tab 注册表 */
   const TABS = [
@@ -2791,7 +2985,7 @@ button, input, select {
       return false;
     },
     getStatusBarHeight: () => (hasNative && Native.getStatusBarHeight ? Number(Native.getStatusBarHeight()) : 28) || 28,
-    getAppVersion: () => (hasNative && Native.getAppVersion ? Native.getAppVersion() : '1.2.0'),
+    getAppVersion: () => (hasNative && Native.getAppVersion ? Native.getAppVersion() : '1.9.0'),
     haptic: () => {
       try {
         if (hasNative && Native.haptic) { Native.haptic(); return; }
@@ -2809,7 +3003,7 @@ button, input, select {
           return JSON.parse(Native.getUpdateMeta());
         }
       } catch (e) {}
-      return { apkCode: 13, apkVersion: '1.8.0', webCode: 5, webVersion: '1.8.0.5', usingOta: false };
+      return { apkCode: 15, apkVersion: '1.9.0', webCode: 21, webVersion: '1.9.0.21', usingOta: false };
     },
     checkUpdate: () => callNativeAsync('checkUpdate', [], 25000),
     applyWebUpdate: (urls, sha256, webCode, webVersion) =>
@@ -2833,7 +3027,22 @@ button, input, select {
       } catch (e) {
         return false;
       }
-    }
+    },
+    syncTodaySchedule: (summaryObj, todayCoursesArr, dateYmd) => {
+      try {
+        if (hasNative && Native.syncTodaySchedule) {
+          Native.syncTodaySchedule(
+            JSON.stringify(summaryObj || {}),
+            JSON.stringify(todayCoursesArr || []),
+            dateYmd || ''
+          );
+        }
+      } catch (e) {}
+    },
+    importToSystemCalendar: (payloadObj) =>
+      callNativeAsync('importToSystemCalendar', [JSON.stringify(payloadObj || {})], 60000),
+    clearAppCalendarEvents: () =>
+      callNativeAsync('clearAppCalendarEvents', [], 30000)
   };
 
   /* ========================================================
@@ -2865,7 +3074,7 @@ button, input, select {
       Bridge.savePref('cred_hx_pwd', pwd);
     },
     clearAllCaches() {
-      ['student_id', 'biz_type_id', 'grades', 'program', 'exams', 'card', 'electric_room', 'electric_data', 'last_sem', 'custom_courses', 'hidden_courses', 'show_builtin_extra', 'one_token', 'uniapp_token', 'cred_uniapp_pwd', 'room_campus', 'room_building', 'person_info', 'custom_net_pwd', 'custom_jwc_pwd'].forEach(k => Bridge.removePref(k));
+      ['student_id', 'biz_type_id', 'grades', 'program', 'exams', 'card', 'electric_room', 'electric_data', 'last_sem', 'custom_courses', 'hidden_courses', 'one_token', 'uniapp_token', 'cred_uniapp_pwd', 'room_campus', 'room_building', 'person_info', 'custom_net_pwd', 'custom_jwc_pwd'].forEach(k => Bridge.removePref(k));
       calcSemesterList().forEach(s => Bridge.removePref('sched_' + s.id));
     }
   };
@@ -2904,7 +3113,6 @@ button, input, select {
     currentWeek: 1,
     todayWeek: 1,
     scheduleData: null,
-    showBuiltinExtra: true,
     customCourses: [],
     hiddenCourses: [],
     gradesData: null,
@@ -4644,10 +4852,6 @@ button, input, select {
 
   const ROW_DEFAULT_PRESETS = ['800-940', '1000-1140', '1400-1540', '1550-1730', '1920-2100'];
 
-  function makeBuiltinKey(date, st, et, name) {
-    return `builtin|${date}|${st}|${et}|${name}`;
-  }
-
   function makeJwcSingleKey(semId, item) {
     return `jwc|${semId}|${item.lid || ''}|w${item.w}|d${item.d}|${item.st}`;
   }
@@ -4701,11 +4905,6 @@ button, input, select {
       Store.setJson('custom_courses', state.customCourses);
       return '已删除自定义课程';
     }
-    if (item.isBuiltin) {
-      const key = item.builtinKey || makeBuiltinKey(item.date || '', item.st, item.et, cname);
-      hideScheduleEntry(key, cname, `${item.date || ''} ${formatHHMM(item.st)}-${formatHHMM(item.et)}`);
-      return '已删除该节课，可在右上角「+」恢复';
-    }
     if (scope === 'all' && item.lid) {
       hideScheduleEntry(makeJwcAllKey(state.semesterId, item.lid), cname, '全部周次（教务课表）');
       return '已隐藏该门课程全部周次，可在右上角「+」恢复';
@@ -4718,6 +4917,354 @@ button, input, select {
     );
     return '已删除该节课，可在右上角「+」恢复';
   }
+
+  /* ========================================================
+     6.5 今日课表同步（小组件 + 玽启动器）、系统日历与 GPA 模拟器引擎
+     ======================================================== */
+  function computeTodaySchedulePayload() {
+    const now = new Date();
+    const todayYmd = formatLocalYMD(now);
+    const nowHHMM = now.getHours() * 100 + now.getMinutes();
+    const todayDow = now.getDay() === 0 ? 7 : now.getDay();
+    const data = state.scheduleData;
+    const todayWeek = data ? detectTodayWeek(data) : (state.todayWeek || 1);
+    const hiddenSet = new Set((state.hiddenCourses || []).map(h => h.key));
+    const list = [];
+
+    if (data && Array.isArray(data.schedules)) {
+      const fullDates = getWeekFullDates(data, todayWeek);
+      data.schedules.forEach(s => {
+        if (hiddenSet.has(makeJwcSingleKey(state.semesterId, s))) return;
+        if (s.lid && hiddenSet.has(makeJwcAllKey(state.semesterId, s.lid))) return;
+        const matchByDate = s.date && String(s.date).slice(0, 10) === todayYmd;
+        const matchByWeek = !s.date && s.w === todayWeek && s.d === todayDow && (!fullDates || fullDates[todayDow - 1] === todayYmd);
+        if (matchByDate || matchByWeek) {
+          const meta = (data.lessons && data.lessons[s.lid]) || {};
+          list.push({
+            name: meta.name || '课程',
+            time: `${formatHHMM(s.st)}-${formatHHMM(s.et)}`,
+            room: s.room || meta.room || '',
+            st: Number(s.st) || 800,
+            et: Number(s.et) || 940
+          });
+        }
+      });
+    }
+
+    (state.customCourses || []).forEach(c => {
+      if (c.mode === 'date') {
+        if (c.date === todayYmd) {
+          list.push({
+            name: c.name || '自定义课程',
+            time: `${formatHHMM(c.st)}-${formatHHMM(c.et)}`,
+            room: c.room || '',
+            st: Number(c.st) || 800,
+            et: Number(c.et) || 940
+          });
+        }
+      } else if (c.mode === 'weekly') {
+        const ws = Number(c.startWeek) || 1;
+        const we = Number(c.endWeek) || 18;
+        const wd = Math.max(1, Math.min(7, Number(c.weekday) || 1));
+        if (todayWeek >= ws && todayWeek <= we && wd === todayDow) {
+          if (Array.isArray(c.excludedWeeks) && c.excludedWeeks.includes(todayWeek)) return;
+          list.push({
+            name: c.name || '自定义课程',
+            time: `${formatHHMM(c.st)}-${formatHHMM(c.et)}`,
+            room: c.room || '',
+            st: Number(c.st) || 800,
+            et: Number(c.et) || 940
+          });
+        }
+      }
+    });
+
+    list.sort((a, b) => a.st - b.st);
+    const remaining = list.filter(item => item.et > nowHHMM);
+    const next = remaining[0] || null;
+    const summary = {
+      nextCourse: next ? next.name : '',
+      time: next ? next.time : '',
+      room: next ? next.room : '',
+      remainingToday: remaining.length,
+      updatedAt: Date.now()
+    };
+    return { summary, todayCourses: list, dateYmd: todayYmd };
+  }
+
+  function syncScheduleToNative() {
+    try {
+      const payload = computeTodaySchedulePayload();
+      Bridge.syncTodaySchedule(payload.summary, payload.todayCourses, payload.dateYmd);
+    } catch (e) {}
+  }
+
+  function ymdAndHHMMToMs(ymd, hhmm) {
+    const d = parseYMD(ymd);
+    if (!d) return 0;
+    const n = Number(hhmm) || 0;
+    const h = Math.max(0, Math.min(23, Math.floor(n / 100)));
+    const m = Math.max(0, Math.min(59, n % 100));
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0).getTime();
+  }
+
+  function buildScheduleCalendarEvents() {
+    const data = state.scheduleData;
+    const hiddenSet = new Set((state.hiddenCourses || []).map(h => h.key));
+    const events = [];
+
+    if (data && Array.isArray(data.schedules)) {
+      const weekDatesCache = {};
+      data.schedules.forEach(s => {
+        if (hiddenSet.has(makeJwcSingleKey(state.semesterId, s))) return;
+        if (s.lid && hiddenSet.has(makeJwcAllKey(state.semesterId, s.lid))) return;
+        let ymd = s.date ? String(s.date).slice(0, 10) : '';
+        if (!ymd && s.w > 0 && s.d >= 1 && s.d <= 7) {
+          if (!weekDatesCache[s.w]) weekDatesCache[s.w] = getWeekFullDates(data, s.w);
+          const fd = weekDatesCache[s.w];
+          if (fd) ymd = fd[s.d - 1] || '';
+        }
+        if (!ymd) return;
+        const startMs = ymdAndHHMMToMs(ymd, s.st);
+        const endMs = ymdAndHHMMToMs(ymd, s.et);
+        if (!startMs) return;
+        const meta = (data.lessons && data.lessons[s.lid]) || {};
+        const descParts = [];
+        if (meta.teachers) descParts.push('教师：' + meta.teachers);
+        if (s.w) descParts.push('第 ' + s.w + ' 周');
+        events.push({
+          title: meta.name || '课程',
+          location: s.room || meta.room || '',
+          description: descParts.join(' · '),
+          startMs,
+          endMs: endMs > startMs ? endMs : startMs + 100 * 60 * 1000,
+          reminderMinutes: 15
+        });
+      });
+    }
+
+    (state.customCourses || []).forEach(c => {
+      if (c.mode === 'date' && c.date) {
+        const startMs = ymdAndHHMMToMs(c.date, c.st);
+        const endMs = ymdAndHHMMToMs(c.date, c.et);
+        if (startMs) {
+          events.push({
+            title: c.name || '自定义课程',
+            location: c.room || '',
+            description: c.note ? ('备注：' + c.note) : '自定义课程',
+            startMs,
+            endMs: endMs > startMs ? endMs : startMs + 100 * 60 * 1000,
+            reminderMinutes: 15
+          });
+        }
+      } else if (c.mode === 'weekly') {
+        const ws = Math.max(1, Number(c.startWeek) || 1);
+        const we = Math.min(24, Number(c.endWeek) || 18);
+        const wd = Math.max(1, Math.min(7, Number(c.weekday) || 1));
+        for (let w = ws; w <= we; w++) {
+          if (Array.isArray(c.excludedWeeks) && c.excludedWeeks.includes(w)) continue;
+          const fd = getWeekFullDates(data, w);
+          const ymd = fd ? fd[wd - 1] : '';
+          if (!ymd) continue;
+          const startMs = ymdAndHHMMToMs(ymd, c.st);
+          const endMs = ymdAndHHMMToMs(ymd, c.et);
+          if (startMs) {
+            events.push({
+              title: c.name || '自定义课程',
+              location: c.room || '',
+              description: (c.note ? ('备注：' + c.note + ' · ') : '') + '第 ' + w + ' 周',
+              startMs,
+              endMs: endMs > startMs ? endMs : startMs + 100 * 60 * 1000,
+              reminderMinutes: 15
+            });
+          }
+        }
+      }
+    });
+
+    return events;
+  }
+
+  function buildExamCalendarEvents() {
+    const data = state.examsData;
+    const events = [];
+    if (!data || !Array.isArray(data.items)) return events;
+
+    data.items.forEach(it => {
+      const raw = String(it.dateTime || '');
+      const m = raw.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?:\s*[-~～至]\s*(\d{1,2}):(\d{2}))?)?/);
+      if (!m) return;
+      const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+      const sh = m[4] != null ? Number(m[4]) : 9;
+      const sm = m[5] != null ? Number(m[5]) : 0;
+      const startMs = new Date(y, mo, d, sh, sm, 0, 0).getTime();
+      let endMs = startMs + 120 * 60 * 1000;
+      if (m[6] != null && m[7] != null) {
+        const candidate = new Date(y, mo, d, Number(m[6]), Number(m[7]), 0, 0).getTime();
+        if (candidate > startMs) endMs = candidate;
+      }
+      const loc = ((it.place || '') + (it.extra ? ' ' + it.extra : '')).trim();
+      events.push({
+        title: '考试：' + (it.name || '未命名科目'),
+        location: loc,
+        description: '考试时间：' + raw + (loc ? (' · 考场：' + loc) : ''),
+        startMs,
+        endMs,
+        reminderMinutes: 15
+      });
+    });
+
+    return events;
+  }
+
+  async function handleImportCalendar(scope) {
+    if (!hasNative) {
+      toast('请在手机端工大助手中使用系统日历导入');
+      return;
+    }
+    const events = scope === 'EXAM' ? buildExamCalendarEvents() : buildScheduleCalendarEvents();
+    if (!events.length) {
+      toast(scope === 'EXAM' ? '当前没有可导入的考试安排' : '当前学期没有可导入的课程');
+      return;
+    }
+    toast('正在写入系统日历...');
+    try {
+      const res = await Bridge.importToSystemCalendar({ scope, events });
+      const obj = JSON.parse(res.body || '{}');
+      if (obj.ok) {
+        toast(`已导入 ${obj.imported || 0} 条日程到系统日历（含课前 15 分钟提醒）`);
+      } else {
+        toast(obj.err || '导入系统日历失败');
+      }
+    } catch (e) {
+      toast('导入失败：' + (e.message || '未知错误'));
+    }
+  }
+
+  async function handleClearCalendar() {
+    if (!hasNative) {
+      toast('请在手机端工大助手中使用系统日历管理');
+      return;
+    }
+    toast('正在清理已导入日程...');
+    try {
+      const res = await Bridge.clearAppCalendarEvents();
+      const obj = JSON.parse(res.body || '{}');
+      if (obj.ok) {
+        toast(`已清空 ${obj.deleted || 0} 条工大助手日程`);
+      } else {
+        toast(obj.err || '清理日历日程失败');
+      }
+    } catch (e) {
+      toast('清理失败：' + (e.message || '未知错误'));
+    }
+  }
+
+  const HFUT_GRADE_LEVELS = [
+    { label: '优+ (95-100)', value: '优+', gpa: 4.3 },
+    { label: '优 (90-94)',   value: '优',  gpa: 4.0 },
+    { label: '优- (85-89)',  value: '优-', gpa: 3.7 },
+    { label: '良+ (82-84)',  value: '良+', gpa: 3.3 },
+    { label: '良 (78-81)',   value: '良',  gpa: 3.0 },
+    { label: '良- (75-77)',  value: '良-', gpa: 2.7 },
+    { label: '中+ (72-74)',  value: '中+', gpa: 2.3 },
+    { label: '中 (68-71)',   value: '中',  gpa: 2.0 },
+    { label: '中- (64-67)',  value: '中-', gpa: 1.7 },
+    { label: '及格 (60-63)', value: '及格', gpa: 1.0 },
+    { label: '不及格 (<60)', value: '不及格', gpa: 0.0 }
+  ];
+
+  function scoreToHfutGpa(input) {
+    if (input == null) return null;
+    const s = String(input).trim();
+    if (!s) return null;
+    const map = {
+      '优+': 4.3, 'A+': 4.3,
+      '优': 4.0, '优秀': 4.0, 'A': 4.0,
+      '优-': 3.7, 'A-': 3.7,
+      '良+': 3.3, 'B+': 3.3,
+      '良': 3.0, '良好': 3.0, 'B': 3.0,
+      '良-': 2.7, 'B-': 2.7,
+      '中+': 2.3, 'C+': 2.3,
+      '中': 2.0, '中等': 2.0, 'C': 2.0,
+      '中-': 1.7, 'C-': 1.7,
+      '及格': 1.0, '通过': 1.0, '合格': 1.0, 'D': 1.0,
+      '不及格': 0.0, '未通过': 0.0, '不合格': 0.0, 'F': 0.0
+    };
+    if (Object.prototype.hasOwnProperty.call(map, s)) return map[s];
+    const num = Number(s);
+    if (isNaN(num) || num < 0 || num > 100) return null;
+    if (num >= 95) return 4.3;
+    if (num >= 90) return 4.0;
+    if (num >= 85) return 3.7;
+    if (num >= 82) return 3.3;
+    if (num >= 78) return 3.0;
+    if (num >= 75) return 2.7;
+    if (num >= 72) return 2.3;
+    if (num >= 68) return 2.0;
+    if (num >= 64) return 1.7;
+    if (num >= 60) return 1.0;
+    return 0.0;
+  }
+
+  function calcSimulatedGpa(baseCourses, addedCourses) {
+    let origCredits = 0;
+    let origWeighted = 0;
+    let totalCredits = 0;
+    let totalWeighted = 0;
+    let termCredits = 0;
+    let termWeighted = 0;
+
+    (baseCourses || []).forEach(c => {
+      const cr = parseFloat(c.credits);
+      const gp = parseFloat(c.origGpa);
+      if (isNaN(cr) || cr <= 0 || isNaN(gp)) return;
+      origCredits += cr;
+      origWeighted += cr * gp;
+
+      if (c.mode === 'exclude') {
+        return;
+      }
+      if (c.mode === 'retake') {
+        const newGp = scoreToHfutGpa(c.retakeScore);
+        const effGp = newGp != null ? newGp : gp;
+        totalCredits += cr;
+        totalWeighted += cr * effGp;
+        termCredits += cr;
+        termWeighted += cr * effGp;
+      } else {
+        totalCredits += cr;
+        totalWeighted += cr * gp;
+      }
+    });
+
+    (addedCourses || []).forEach(c => {
+      const cr = parseFloat(c.credits);
+      const gp = scoreToHfutGpa(c.score);
+      if (isNaN(cr) || cr <= 0 || gp == null) return;
+      totalCredits += cr;
+      totalWeighted += cr * gp;
+      termCredits += cr;
+      termWeighted += cr * gp;
+    });
+
+    const origGpa = origCredits > 0 ? origWeighted / origCredits : 0;
+    const simGpa = totalCredits > 0 ? totalWeighted / totalCredits : 0;
+    const termGpa = termCredits > 0 ? termWeighted / termCredits : null;
+
+    return {
+      origCredits,
+      origGpa,
+      totalCredits,
+      creditDelta: totalCredits - origCredits,
+      simGpa,
+      gpaDelta: origCredits > 0 ? (simGpa - origGpa) : 0,
+      termCredits,
+      termGpa
+    };
+  }
+
+  window.__hfutGpaSim = { scoreToHfutGpa, calcSimulatedGpa };
 
   /* ========================================================
      7. Apple iOS 风格页面渲染器
@@ -4815,29 +5362,6 @@ button, input, select {
       : [];
 
     const extraItems = [];
-    if (state.showBuiltinExtra && fullDates) {
-      BUILTIN_EXTRA_25_1.forEach(([date, st, et, name, room, person, tag]) => {
-        const idx = fullDates.indexOf(date);
-        if (idx !== -1) {
-          const builtinKey = makeBuiltinKey(date, st, et, name);
-          if (hiddenSet.has(builtinKey)) return;
-          extraItems.push({
-            w: state.currentWeek,
-            d: idx + 1,
-            st,
-            et,
-            date,
-            room,
-            person,
-            isExtra: true,
-            isBuiltin: true,
-            builtinKey,
-            sourceTag: tag,
-            meta: { name, room, teachers: person, weeksInfo: '车辆 25-1 班固定日程', remark: date }
-          });
-        }
-      });
-    }
     (state.customCourses || []).forEach(c => {
       if (c.mode === 'date') {
         if (!fullDates) return;
@@ -4886,10 +5410,11 @@ button, input, select {
         `<div class="empty-state">` +
           ICONS.calendar +
           `<div class="empty-title">暂无当前学期课表</div>` +
-          `<div class="empty-desc">登录教务系统即可拉取本学期课表，也可点击右上角「+」管理实验/自定义课程。</div>` +
+          `<div class="empty-desc">登录教务系统即可拉取本学期课表，也可点击右上角「+」手动添加自定义课程。</div>` +
           `<button class="ios-btn ios-btn-sm" id="btnSchedLogin">登录教务系统</button>` +
         `</div>`;
       bindScheduleEvents();
+      syncScheduleToNative();
       return;
     }
 
@@ -4982,10 +5507,15 @@ button, input, select {
         `<table class="cal-grid"><thead><tr>${thHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>` +
       `</div>` +
       `<div class="cal-foot"><span>${esc((data && data.semNameZh) || curSemObj.label)}</span><span class="tnum">${esc(weekNote)}</span></div>` +
+      `<div class="cal-sync-bar">` +
+        `<button class="cal-sync-btn" id="btnSchedImportCal">${ICONS.calPlus}<span>导入系统日历</span></button>` +
+        `<button class="cal-sync-btn danger" id="btnSchedClearCal">${ICONS.trash}<span>清空已导入</span></button>` +
+      `</div>` +
       `<div class="cal-hint">长按空白格添加课程 · 长按课程可删除或加课</div>` +
       loginTipHtml;
 
     bindScheduleEvents();
+    syncScheduleToNative();
   }
 
   function bindScheduleEvents() {
@@ -5008,6 +5538,10 @@ button, input, select {
     if (manage) manage.onclick = () => openScheduleManageModal();
     const loginBtn = $('btnSchedLogin');
     if (loginBtn) loginBtn.onclick = () => openLoginModal();
+    const importCalBtn = $('btnSchedImportCal');
+    if (importCalBtn) importCalBtn.onclick = () => handleImportCalendar('SCHEDULE');
+    const clearCalBtn = $('btnSchedClearCal');
+    if (clearCalBtn) clearCalBtn.onclick = () => handleClearCalendar();
 
     let suppressClickUntil = 0;
 
@@ -5119,14 +5653,28 @@ button, input, select {
   function renderGrades() {
     const pane = $('pane-grades');
     const data = state.gradesData;
+    const simEntryHtml =
+      `<div class="gpa-sim-entry" id="btnOpenGpaSim">` +
+        `<div class="gpa-sim-entry-left">` +
+          `<div class="gpa-sim-ico">${ICONS.sliders}</div>` +
+          `<div class="row-main">` +
+            `<div class="row-title">GPA 模拟器</div>` +
+            `<div class="row-sub">按合工大 4.3 制实时推演本学期预估与重修绩点</div>` +
+          `</div>` +
+        `</div>` +
+        ICONS.chevRight +
+      `</div>`;
+
     if (!data || !Array.isArray(data.terms) || data.terms.length === 0) {
-      pane.innerHTML =
+      pane.innerHTML = simEntryHtml +
         `<div class="empty-state">` +
           ICONS.grades +
           `<div class="empty-title">暂无成绩数据</div>` +
-          `<div class="empty-desc">登录教务系统后点击右上角刷新，即可查看各学期成绩与绩点统计。</div>` +
+          `<div class="empty-desc">登录教务系统后点击右上角刷新，即可查看各学期成绩与绩点统计，也可直接使用上方 GPA 模拟器。</div>` +
           `<button class="ios-btn ios-btn-sm" id="btnGradeLogin">登录 / 刷新</button>` +
         `</div>`;
+      const simBtn = $('btnOpenGpaSim');
+      if (simBtn) simBtn.onclick = () => openGpaSimulatorModal();
       const b = $('btnGradeLogin');
       if (b) b.onclick = () => refreshCurrentTab();
       return;
@@ -5207,8 +5755,10 @@ button, input, select {
         `<div class="ios-card">${rows}</div>`;
     }).join('');
 
-    pane.innerHTML = heroHtml + chipsHtml + groupsHtml;
+    pane.innerHTML = heroHtml + simEntryHtml + chipsHtml + groupsHtml;
 
+    const simBtn = $('btnOpenGpaSim');
+    if (simBtn) simBtn.onclick = () => openGpaSimulatorModal();
     Array.from(pane.querySelectorAll('.ios-chip')).forEach(c => {
       c.onclick = () => {
         state.gradeTermFilter = c.dataset.term;
@@ -5302,13 +5852,24 @@ button, input, select {
       listHtml = `<div class="ios-card">${rows}</div>`;
     }
 
-    pane.innerHTML = segHtml + listHtml;
+    const calBarHtml = (data.items && data.items.length > 0)
+      ? `<div class="cal-sync-bar">` +
+          `<button class="cal-sync-btn" id="btnExamImportCal">${ICONS.calPlus}<span>导入系统日历</span></button>` +
+          `<button class="cal-sync-btn danger" id="btnExamClearCal">${ICONS.trash}<span>清空已导入</span></button>` +
+        `</div>`
+      : '';
+
+    pane.innerHTML = segHtml + listHtml + calBarHtml;
     Array.from(pane.querySelectorAll('.ios-seg-btn')).forEach(btn => {
       btn.onclick = () => {
         state.examSegment = btn.dataset.seg;
         renderExams();
       };
     });
+    const impExamBtn = $('btnExamImportCal');
+    if (impExamBtn) impExamBtn.onclick = () => handleImportCalendar('EXAM');
+    const clrExamBtn = $('btnExamClearCal');
+    if (clrExamBtn) clrExamBtn.onclick = () => handleClearCalendar();
   }
 
   function openRoomDetailModal(room, dateStr) {
@@ -6485,9 +7046,7 @@ button, input, select {
     const cname = (meta && meta.name) || '未命名课程';
     const dayStr = WEEKDAYS[(item.d || 1) - 1] || '一';
     const timeStr = `${formatHHMM(item.st)}–${formatHHMM(item.et)}`;
-    const srcTxt = item.customId
-      ? '自定义课程'
-      : (item.isBuiltin ? (item.sourceTag || '内置实验与工训') : '教务课表');
+    const srcTxt = item.customId ? '自定义课程' : '教务课表';
     const subParts = [`第 ${item.w} 周 周${dayStr} ${timeStr}`];
     if (item.room) subParts.push(item.room);
     subParts.push(srcTxt);
@@ -6596,25 +7155,12 @@ button, input, select {
     };
 
     const html =
-      `<div class="group-header"><span>班级内置额外日程</span><span class="tnum">48 节</span></div>` +
-      `<div class="sheet-group">` +
-        `<div class="ios-row" style="justify-content:space-between">` +
-          `<div class="row-main">` +
-            `<div class="row-title">车辆 25-1 班实验与工训课</div>` +
-            `<div class="row-sub">含电工实验 12 项、理论/材料力学实验、工程训练 B</div>` +
-          `</div>` +
-          `<label class="ios-switch">` +
-            `<input type="checkbox" id="chkBuiltinExtra" ${state.showBuiltinExtra ? 'checked' : ''}>` +
-            `<span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>` +
-          `</label>` +
-        `</div>` +
-      `</div>` +
       `<div class="group-header"><span>添加自定义课程</span></div>` +
       buildCourseFormHtml('cc', formOpts) +
       `<div id="ccListArea"></div>` +
       `<div id="hiddenListArea"></div>`;
 
-    openModal('额外课表与加课', html);
+    openModal('自定义课程管理', html);
 
     const renderCustomList = () => {
       const box = $('ccListArea');
@@ -6720,14 +7266,234 @@ button, input, select {
     renderCustomList();
     renderHiddenList();
 
-    $('chkBuiltinExtra').onchange = (e) => {
-      state.showBuiltinExtra = !!e.target.checked;
-      Bridge.savePref('show_builtin_extra', state.showBuiltinExtra ? '1' : '0');
-      renderSchedule();
-      toast(state.showBuiltinExtra ? '已开启车辆 25-1 实验与工训课表' : '已隐藏内置额外课表');
+    bindCourseFormEvents('cc', formOpts, () => renderCustomList());
+  }
+
+  function openGpaSimulatorModal() {
+    const buildInitialBase = () => {
+      const list = [];
+      const data = state.gradesData;
+      if (data && Array.isArray(data.terms)) {
+        data.terms.forEach(t => {
+          (t.list || []).forEach((rawG, idx) => {
+            const g = normalizeGradeItem(rawG);
+            const cr = parseFloat(g.credits);
+            const gp = parseFloat(g.gpa);
+            if (!isNaN(cr) && cr > 0 && !isNaN(gp)) {
+              list.push({
+                id: `${t.term}_${idx}_${g.code || g.name}`,
+                term: t.term,
+                name: g.name || '课程',
+                credits: cr,
+                origScore: g.score || '--',
+                origGpa: gp,
+                mode: 'keep',
+                retakeScore: '90'
+              });
+            }
+          });
+        });
+      }
+      return list;
     };
 
-    bindCourseFormEvents('cc', formOpts, () => renderCustomList());
+    let baseCourses = buildInitialBase();
+    let addedCourses = [
+      { id: 'sim_1', name: '预估课程 1', credits: '3', score: '90' }
+    ];
+    let nextSimId = 2;
+
+    const html = `<div id="gpaSimRoot"></div>`;
+    openModal('GPA 模拟器', html);
+
+    const fmtCr = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1);
+
+    const updateSummaryDom = () => {
+      const res = calcSimulatedGpa(baseCourses, addedCourses);
+      const valEl = $('gpaSimMainVal');
+      const termEl = $('gpaSimTermVal');
+      const crEl = $('gpaSimCrVal');
+      const origEl = $('gpaSimOrigVal');
+      if (!valEl) return;
+
+      const simStr = res.totalCredits > 0 ? res.simGpa.toFixed(3) : '--';
+      const deltaNum = res.gpaDelta;
+      const deltaCls = deltaNum > 0.0005 ? 'up' : (deltaNum < -0.0005 ? 'down' : '');
+      const deltaTxt = res.origCredits > 0
+        ? `${deltaNum >= 0 ? '+' : ''}${deltaNum.toFixed(3)}`
+        : '模拟中';
+      valEl.innerHTML = `<span>${esc(simStr)}</span><span class="gpa-delta tnum ${deltaCls}">${esc(deltaTxt)}</span>`;
+
+      termEl.textContent = res.termGpa != null ? res.termGpa.toFixed(3) : '--';
+      const cd = res.creditDelta;
+      const cdStr = cd === 0 ? '±0' : `${cd > 0 ? '+' : ''}${fmtCr(cd)}`;
+      crEl.textContent = `${fmtCr(res.totalCredits)} (${cdStr})`;
+      origEl.textContent = res.origCredits > 0 ? `${res.origGpa.toFixed(3)} / ${fmtCr(res.origCredits)}分` : '无已修基数';
+    };
+
+    const renderSimBody = () => {
+      const root = $('gpaSimRoot');
+      if (!root) return;
+
+      const levelOpts = HFUT_GRADE_LEVELS.map(lv =>
+        `<option value="${esc(lv.value)}">${esc(lv.label)} → ${lv.gpa.toFixed(1)}</option>`
+      ).join('');
+
+      const addedHtml = addedCourses.length === 0
+        ? `<div class="room-pick-empty">点击右上角「添加课程」预估本学期成绩</div>`
+        : addedCourses.map((c, idx) => {
+            const gp = scoreToHfutGpa(c.score);
+            const gpTxt = gp != null ? `绩点 ${gp.toFixed(1)}` : '无效分数';
+            return `<div class="gpa-sim-row" data-add-idx="${idx}">` +
+              `<div class="gpa-sim-row-head">` +
+                `<input class="gpa-mini-input" style="flex:1;min-width:0" data-add-field="name" data-idx="${idx}" value="${esc(c.name)}" placeholder="课程名称（选填）">` +
+                `<span class="tnum" id="simAddGp_${idx}" style="font-size:12px;color:var(--tint);font-weight:600;white-space:nowrap">${esc(gpTxt)}</span>` +
+                `<button class="ios-search-btn" data-add-del="${idx}" style="color:var(--red);font-size:12.5px">删除</button>` +
+              `</div>` +
+              `<div class="gpa-sim-inputs">` +
+                `<input class="gpa-mini-input tnum" style="width:76px" inputmode="decimal" data-add-field="credits" data-idx="${idx}" value="${esc(c.credits)}" placeholder="学分">` +
+                `<input class="gpa-mini-input tnum" style="flex:1;min-width:0" data-add-field="score" data-idx="${idx}" value="${esc(c.score)}" placeholder="分数(0-100)或等第">` +
+                `<select class="gpa-mini-select" style="width:108px" data-add-preset="${idx}">` +
+                  `<option value="">快选等第</option>${levelOpts}` +
+                `</select>` +
+              `</div>` +
+            `</div>`;
+          }).join('');
+
+      const baseHtml = baseCourses.length === 0
+        ? `<div class="room-pick-empty">暂无已修成绩，当前仅统计上方预估课程</div>`
+        : baseCourses.map((c, idx) => {
+            const isEx = c.mode === 'exclude';
+            const isRe = c.mode === 'retake';
+            const reGp = isRe ? scoreToHfutGpa(c.retakeScore) : null;
+            return `<div class="gpa-sim-row">` +
+              `<div class="gpa-sim-row-head">` +
+                `<div class="row-main">` +
+                  `<div class="row-title ${isEx ? 'gpa-base-excluded' : ''}">${esc(c.name)}</div>` +
+                  `<div class="row-sub tnum">${fmtCr(c.credits)} 学分 · 原 ${esc(c.origScore)}（绩点 ${c.origGpa.toFixed(1)}）</div>` +
+                `</div>` +
+                `<div class="gpa-mode-seg">` +
+                  `<button class="gpa-mode-btn ${c.mode === 'keep' ? 'active' : ''}" data-base-mode="${idx}:keep">保留</button>` +
+                  `<button class="gpa-mode-btn warn ${isRe ? 'active' : ''}" data-base-mode="${idx}:retake">重修</button>` +
+                  `<button class="gpa-mode-btn danger ${isEx ? 'active' : ''}" data-base-mode="${idx}:exclude">剔除</button>` +
+                `</div>` +
+              `</div>` +
+              (isRe
+                ? `<div class="gpa-sim-inputs">` +
+                    `<span style="font-size:12px;color:var(--label-2);white-space:nowrap">重修目标</span>` +
+                    `<input class="gpa-mini-input tnum" style="flex:1;min-width:0" data-base-retake="${idx}" value="${esc(c.retakeScore)}" placeholder="输入分数或等第">` +
+                    `<select class="gpa-mini-select" style="width:104px" data-base-preset="${idx}"><option value="">快选等第</option>${levelOpts}</select>` +
+                    `<span class="tnum" id="simBaseGp_${idx}" style="font-size:12px;color:var(--orange);font-weight:600;white-space:nowrap">${reGp != null ? '→ ' + reGp.toFixed(1) : '无效'}</span>` +
+                  `</div>`
+                : '') +
+            `</div>`;
+          }).join('');
+
+      root.innerHTML =
+        `<div class="gpa-sim-hero">` +
+          `<div class="gpa-sim-top">` +
+            `<div>` +
+              `<div class="health-gpa-lbl">模拟后总 GPA</div>` +
+              `<div class="gpa-sim-main-val tnum" id="gpaSimMainVal">--</div>` +
+            `</div>` +
+            `<button class="gpa-sim-reset" id="btnGpaSimReset">${ICONS.rotateCcw}<span>一键重置</span></button>` +
+          `</div>` +
+          `<div class="gpa-sim-metrics">` +
+            `<div><div class="gpa-sim-m-lbl">本学期预估</div><div class="gpa-sim-m-val tnum" id="gpaSimTermVal">--</div></div>` +
+            `<div><div class="gpa-sim-m-lbl">总学分变化</div><div class="gpa-sim-m-val tnum" id="gpaSimCrVal">--</div></div>` +
+            `<div><div class="gpa-sim-m-lbl">原成绩基数</div><div class="gpa-sim-m-val tnum" id="gpaSimOrigVal" style="font-size:13px">--</div></div>` +
+          `</div>` +
+        `</div>` +
+        `<div class="group-header">` +
+          `<span>本学期预估课程（${addedCourses.length} 门）</span>` +
+          `<button class="ios-search-btn" id="btnGpaSimAdd" style="color:var(--tint);font-size:13px">+ 添加课程</button>` +
+        `</div>` +
+        `<div class="sheet-group">${addedHtml}</div>` +
+        `<div class="group-header"><span>已修成绩基数（${baseCourses.length} 门）</span><span>可模拟重修或剔除</span></div>` +
+        `<div class="sheet-group">${baseHtml}</div>`;
+
+      updateSummaryDom();
+
+      $('btnGpaSimReset').onclick = () => {
+        baseCourses = buildInitialBase();
+        addedCourses = [{ id: 'sim_' + (nextSimId++), name: '预估课程 1', credits: '3', score: '90' }];
+        renderSimBody();
+        toast('已重置为当前真实成绩基数');
+      };
+
+      $('btnGpaSimAdd').onclick = () => {
+        const seq = addedCourses.length + 1;
+        addedCourses.push({ id: 'sim_' + (nextSimId++), name: '预估课程 ' + seq, credits: '3', score: '85' });
+        renderSimBody();
+      };
+
+      Array.from(root.querySelectorAll('[data-add-field]')).forEach(inp => {
+        inp.oninput = () => {
+          const i = Number(inp.dataset.idx);
+          const f = inp.dataset.addField;
+          if (!addedCourses[i]) return;
+          addedCourses[i][f] = inp.value;
+          if (f === 'score') {
+            const gp = scoreToHfutGpa(inp.value);
+            const lbl = $('simAddGp_' + i);
+            if (lbl) lbl.textContent = gp != null ? `绩点 ${gp.toFixed(1)}` : '无效分数';
+          }
+          updateSummaryDom();
+        };
+      });
+
+      Array.from(root.querySelectorAll('[data-add-preset]')).forEach(sel => {
+        sel.onchange = () => {
+          const i = Number(sel.dataset.addPreset);
+          if (!sel.value || !addedCourses[i]) return;
+          addedCourses[i].score = sel.value;
+          sel.value = '';
+          renderSimBody();
+        };
+      });
+
+      Array.from(root.querySelectorAll('[data-add-del]')).forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.addDel);
+          addedCourses.splice(i, 1);
+          renderSimBody();
+        };
+      });
+
+      Array.from(root.querySelectorAll('[data-base-mode]')).forEach(btn => {
+        btn.onclick = () => {
+          const [idxStr, mode] = btn.dataset.baseMode.split(':');
+          const i = Number(idxStr);
+          if (!baseCourses[i]) return;
+          baseCourses[i].mode = mode;
+          renderSimBody();
+        };
+      });
+
+      Array.from(root.querySelectorAll('[data-base-retake]')).forEach(inp => {
+        inp.oninput = () => {
+          const i = Number(inp.dataset.baseRetake);
+          if (!baseCourses[i]) return;
+          baseCourses[i].retakeScore = inp.value;
+          const gp = scoreToHfutGpa(inp.value);
+          const lbl = $('simBaseGp_' + i);
+          if (lbl) lbl.textContent = gp != null ? `→ ${gp.toFixed(1)}` : '无效';
+          updateSummaryDom();
+        };
+      });
+
+      Array.from(root.querySelectorAll('[data-base-preset]')).forEach(sel => {
+        sel.onchange = () => {
+          const i = Number(sel.dataset.basePreset);
+          if (!sel.value || !baseCourses[i]) return;
+          baseCourses[i].retakeScore = sel.value;
+          sel.value = '';
+          renderSimBody();
+        };
+      });
+    };
+
+    renderSimBody();
   }
 
   function openGradeDetailModal(term, rawG) {
@@ -7231,7 +7997,6 @@ button, input, select {
       localStorage.clear();
       Bridge.savePref('theme_mode', state.themeMode);
       state.scheduleData = null;
-      state.showBuiltinExtra = true;
       state.customCourses = [];
       state.hiddenCourses = [];
       state.gradesData = null;
@@ -8084,7 +8849,6 @@ button, input, select {
     document.documentElement.style.setProperty('--sb-h', sbH + 'px');
 
     state.semesterId = Number(Bridge.loadPref('last_sem')) || calcSemesterByDate(new Date());
-    state.showBuiltinExtra = Bridge.loadPref('show_builtin_extra') !== '0';
     state.customCourses = Store.getJson('custom_courses') || [];
     state.hiddenCourses = Store.getJson('hidden_courses') || [];
     state.scheduleData = Store.getJson('sched_' + state.semesterId);
@@ -8108,6 +8872,9 @@ button, input, select {
     renderAll();
     updateSettingsRedDot();
     Bridge.markWebReady();
+    window.__openTab = (tabId) => {
+      if (tabId && TABS.some(t => t.id === tabId)) switchTab(tabId);
+    };
 
     const mainEl = $('mainScroll');
     const navEl = $('iosNavbar');
