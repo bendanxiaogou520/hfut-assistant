@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -101,13 +102,25 @@ public class MainActivity extends Activity {
     private Runnable otaWatchdog;
     private boolean usingOtaWeb = false;
     private String pendingInstallApkPath = null;
+    private String pendingTargetTab = null;
+    private final Object calPermLock = new Object();
     private String pendingCalAction = null;
     private String pendingCalEventsJson = null;
     private String pendingCalCallbackId = null;
+    private final AtomicBoolean webUpdateInFlight = new AtomicBoolean(false);
+    private final AtomicBoolean apkDownloadInFlight = new AtomicBoolean(false);
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+
+        Intent initIntent = getIntent();
+        if (initIntent != null) {
+            String tab = initIntent.getStringExtra("target_tab");
+            if (tab != null && !tab.isEmpty()) {
+                pendingTargetTab = tab;
+            }
+        }
 
         sp = getSharedPreferences("hfut", MODE_PRIVATE);
         spV2 = getSharedPreferences("hfut_v2", MODE_PRIVATE);
@@ -122,7 +135,8 @@ public class MainActivity extends Activity {
             w.setDecorFitsSystemWindows(false);
         }
 
-        WebView.setWebContentsDebuggingEnabled(true);
+        boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        WebView.setWebContentsDebuggingEnabled(isDebuggable);
 
         web = new WebView(this);
         applySystemBars();
@@ -137,7 +151,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setAllowFileAccessFromFileURLs(true);
-        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(false);
         s.setAllowContentAccess(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
@@ -164,6 +178,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 CookieManager.getInstance().flush();
+                dispatchPendingTargetTab();
             }
         });
 
@@ -171,16 +186,34 @@ public class MainActivity extends Activity {
         web.loadUrl(resolveStartUrl());
     }
 
+    private void dispatchPendingTargetTab() {
+        final String tab = pendingTargetTab;
+        if (tab == null || tab.isEmpty() || web == null) return;
+        pendingTargetTab = null;
+        web.evaluateJavascript(
+                "if(typeof window.__openTab==='function')window.__openTab(" + JSONObject.quote(tab) + ");",
+                null
+        );
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && "schedule".equals(intent.getStringExtra("target_tab"))) {
-            runOnUiThread(() -> {
-                if (web != null) {
-                    web.evaluateJavascript("if(typeof window.__openTab==='function')window.__openTab('schedule');", null);
-                }
-            });
+        if (intent != null) {
+            final String tab = intent.getStringExtra("target_tab");
+            if (tab != null && !tab.isEmpty()) {
+                runOnUiThread(() -> {
+                    if (web != null) {
+                        web.evaluateJavascript(
+                                "if(typeof window.__openTab==='function')window.__openTab(" + JSONObject.quote(tab) + ");",
+                                null
+                        );
+                    } else {
+                        pendingTargetTab = tab;
+                    }
+                });
+            }
         }
     }
 
@@ -192,9 +225,15 @@ public class MainActivity extends Activity {
 
     private void executeCalendarAction(final String action, final String eventsJson, final String callbackId) {
         if (!hasCalendarPermission()) {
-            pendingCalAction = action;
-            pendingCalEventsJson = eventsJson;
-            pendingCalCallbackId = callbackId;
+            synchronized (calPermLock) {
+                if (pendingCalCallbackId != null) {
+                    callBack(callbackId, 200, errorJson("请先完成当前权限弹窗", null));
+                    return;
+                }
+                pendingCalAction = action;
+                pendingCalEventsJson = eventsJson;
+                pendingCalCallbackId = callbackId;
+            }
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     requestPermissions(new String[]{
@@ -226,13 +265,19 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_CODE_CALENDAR && pendingCalCallbackId != null) {
-            final String action = pendingCalAction;
-            final String eventsJson = pendingCalEventsJson;
-            final String cbId = pendingCalCallbackId;
-            pendingCalAction = null;
-            pendingCalEventsJson = null;
-            pendingCalCallbackId = null;
+        if (requestCode == REQ_CODE_CALENDAR) {
+            final String action;
+            final String eventsJson;
+            final String cbId;
+            synchronized (calPermLock) {
+                if (pendingCalCallbackId == null) return;
+                action = pendingCalAction;
+                eventsJson = pendingCalEventsJson;
+                cbId = pendingCalCallbackId;
+                pendingCalAction = null;
+                pendingCalEventsJson = null;
+                pendingCalCallbackId = null;
+            }
             boolean granted = grantResults != null && grantResults.length > 0;
             if (granted) {
                 for (int r : grantResults) {
@@ -960,6 +1005,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void applyWebUpdate(final String urlsJson, final String expectedSha256, final int webCode, final String webVersion, final String callbackId) {
+            if (!act.webUpdateInFlight.compareAndSet(false, true)) {
+                act.callBack(callbackId, 0, errorJson("正在下载界面更新，请稍候", null));
+                return;
+            }
             act.pool.execute(() -> {
                 try {
                     String[] urls = parseUrlsJson(urlsJson);
@@ -986,6 +1035,8 @@ public class MainActivity extends Activity {
                     act.callBack(callbackId, 200, out.toString());
                 } catch (Exception e) {
                     act.callBack(callbackId, 0, errorJson("界面热更新失败: " + e.getMessage(), null));
+                } finally {
+                    act.webUpdateInFlight.set(false);
                 }
             });
         }
@@ -1013,6 +1064,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void downloadAndInstallApk(final String urlsJson, final String expectedSha256, final String versionName, final String callbackId) {
+            if (!act.apkDownloadInFlight.compareAndSet(false, true)) {
+                act.callBack(callbackId, 0, errorJson("正在下载安装包，请稍候", null));
+                return;
+            }
             act.pool.execute(() -> {
                 try {
                     String[] urls = parseUrlsJson(urlsJson);
@@ -1041,6 +1096,8 @@ public class MainActivity extends Activity {
                     });
                 } catch (Exception e) {
                     act.callBack(callbackId, 0, errorJson("安装包下载失败: " + e.getMessage(), null));
+                } finally {
+                    act.apkDownloadInFlight.set(false);
                 }
             });
         }
@@ -1059,6 +1116,16 @@ public class MainActivity extends Activity {
         public void syncTodaySchedule(final String summaryJson, final String todayCoursesJson, final String dateYmd) {
             act.pool.execute(() -> {
                 ScheduleHubStore.save(act, summaryJson, todayCoursesJson, dateYmd);
+                TodayScheduleWidgetProvider.refreshAll(act);
+            });
+        }
+
+        @JavascriptInterface
+        public void syncTodayScheduleFull(final String summaryJson, final String todayCoursesJson,
+                                          final String dateYmd, final String fullScheduleJson,
+                                          final String week1MondayYmd) {
+            act.pool.execute(() -> {
+                ScheduleHubStore.save(act, summaryJson, todayCoursesJson, dateYmd, fullScheduleJson, week1MondayYmd);
                 TodayScheduleWidgetProvider.refreshAll(act);
             });
         }
@@ -1271,13 +1338,13 @@ public class MainActivity extends Activity {
             throw (lastErr[0] != null ? lastErr[0] : new Exception("下载界面更新超时"));
         }
 
-        File tmp = new File(destFile.getParentFile(), destFile.getName() + ".tmp");
+        File tmp = new File(destFile.getParentFile(),
+                destFile.getName() + "." + System.currentTimeMillis() + "." + Thread.currentThread().getId() + ".tmp");
         if (tmp.exists()) tmp.delete();
         try (FileOutputStream fos = new FileOutputStream(tmp)) {
             fos.write(winBytes[0]);
             fos.flush();
         }
-        if (destFile.exists()) destFile.delete();
         if (!tmp.renameTo(destFile)) {
             if (tmp.exists()) tmp.delete();
             throw new Exception("写入更新文件失败");
@@ -1290,7 +1357,8 @@ public class MainActivity extends Activity {
         String exp = expectedSha256 == null ? "" : expectedSha256.trim().toLowerCase();
         for (String url : urls) {
             HttpURLConnection c = null;
-            File tmp = new File(destFile.getParentFile(), destFile.getName() + ".tmp");
+            File tmp = new File(destFile.getParentFile(),
+                    destFile.getName() + "." + System.currentTimeMillis() + "." + Thread.currentThread().getId() + ".tmp");
             if (tmp.exists()) tmp.delete();
             try {
                 c = openFollowRedirect(url, 6000, 30000);
@@ -1324,8 +1392,8 @@ public class MainActivity extends Activity {
                     tmp.delete();
                     throw new Exception("文件校验不一致");
                 }
-                if (destFile.exists()) destFile.delete();
                 if (!tmp.renameTo(destFile)) {
+                    if (tmp.exists()) tmp.delete();
                     throw new Exception("写入更新文件失败");
                 }
                 return;

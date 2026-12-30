@@ -3028,9 +3028,17 @@ button, input, select {
         return false;
       }
     },
-    syncTodaySchedule: (summaryObj, todayCoursesArr, dateYmd) => {
+    syncTodaySchedule: (summaryObj, todayCoursesArr, dateYmd, fullScheduleArr, week1MondayYmd) => {
       try {
-        if (hasNative && Native.syncTodaySchedule) {
+        if (hasNative && Native.syncTodayScheduleFull && Array.isArray(fullScheduleArr)) {
+          Native.syncTodayScheduleFull(
+            JSON.stringify(summaryObj || {}),
+            JSON.stringify(todayCoursesArr || []),
+            dateYmd || '',
+            JSON.stringify(fullScheduleArr),
+            week1MondayYmd || ''
+          );
+        } else if (hasNative && Native.syncTodaySchedule) {
           Native.syncTodaySchedule(
             JSON.stringify(summaryObj || {}),
             JSON.stringify(todayCoursesArr || []),
@@ -4930,50 +4938,74 @@ button, input, select {
     const todayWeek = data ? detectTodayWeek(data) : (state.todayWeek || 1);
     const hiddenSet = new Set((state.hiddenCourses || []).map(h => h.key));
     const list = [];
+    const fullSchedule = [];
+    const week1MonDate = resolveWeek1Monday(data);
+    const week1MondayYmd = week1MonDate ? formatLocalYMD(week1MonDate) : '';
 
     if (data && Array.isArray(data.schedules)) {
       const fullDates = getWeekFullDates(data, todayWeek);
       data.schedules.forEach(s => {
         if (hiddenSet.has(makeJwcSingleKey(state.semesterId, s))) return;
         if (s.lid && hiddenSet.has(makeJwcAllKey(state.semesterId, s.lid))) return;
-        const matchByDate = s.date && String(s.date).slice(0, 10) === todayYmd;
-        const matchByWeek = !s.date && s.w === todayWeek && s.d === todayDow && (!fullDates || fullDates[todayDow - 1] === todayYmd);
+        const meta = (data.lessons && data.lessons[s.lid]) || {};
+        const cname = meta.name || '课程';
+        const ctime = `${formatHHMM(s.st)}-${formatHHMM(s.et)}`;
+        const croom = s.room || meta.room || '';
+        const cst = Number(s.st) || 800;
+        const cet = Number(s.et) || 940;
+        const sDate = s.date ? String(s.date).slice(0, 10) : '';
+        if (sDate) {
+          fullSchedule.push({ name: cname, time: ctime, room: croom, st: cst, et: cet, date: sDate });
+        } else if (Number(s.w) > 0 && Number(s.d) >= 1 && Number(s.d) <= 7) {
+          fullSchedule.push({ name: cname, time: ctime, room: croom, st: cst, et: cet, w: Number(s.w), d: Number(s.d) });
+        }
+        const matchByDate = sDate && sDate === todayYmd;
+        const matchByWeek = !sDate && s.w === todayWeek && s.d === todayDow && (!fullDates || fullDates[todayDow - 1] === todayYmd);
         if (matchByDate || matchByWeek) {
-          const meta = (data.lessons && data.lessons[s.lid]) || {};
           list.push({
-            name: meta.name || '课程',
-            time: `${formatHHMM(s.st)}-${formatHHMM(s.et)}`,
-            room: s.room || meta.room || '',
-            st: Number(s.st) || 800,
-            et: Number(s.et) || 940
+            name: cname,
+            time: ctime,
+            room: croom,
+            st: cst,
+            et: cet
           });
         }
       });
     }
 
     (state.customCourses || []).forEach(c => {
+      const cname = c.name || '自定义课程';
+      const ctime = `${formatHHMM(c.st)}-${formatHHMM(c.et)}`;
+      const croom = c.room || '';
+      const cst = Number(c.st) || 800;
+      const cet = Number(c.et) || 940;
       if (c.mode === 'date') {
+        if (c.date) {
+          fullSchedule.push({ name: cname, time: ctime, room: croom, st: cst, et: cet, date: String(c.date).slice(0, 10) });
+        }
         if (c.date === todayYmd) {
           list.push({
-            name: c.name || '自定义课程',
-            time: `${formatHHMM(c.st)}-${formatHHMM(c.et)}`,
-            room: c.room || '',
-            st: Number(c.st) || 800,
-            et: Number(c.et) || 940
+            name: cname,
+            time: ctime,
+            room: croom,
+            st: cst,
+            et: cet
           });
         }
       } else if (c.mode === 'weekly') {
         const ws = Number(c.startWeek) || 1;
         const we = Number(c.endWeek) || 18;
         const wd = Math.max(1, Math.min(7, Number(c.weekday) || 1));
+        const ex = Array.isArray(c.excludedWeeks) ? c.excludedWeeks.map(Number).filter(Boolean) : [];
+        fullSchedule.push({ name: cname, time: ctime, room: croom, st: cst, et: cet, d: wd, sw: ws, ew: we, ex });
         if (todayWeek >= ws && todayWeek <= we && wd === todayDow) {
-          if (Array.isArray(c.excludedWeeks) && c.excludedWeeks.includes(todayWeek)) return;
+          if (ex.includes(todayWeek)) return;
           list.push({
-            name: c.name || '自定义课程',
-            time: `${formatHHMM(c.st)}-${formatHHMM(c.et)}`,
-            room: c.room || '',
-            st: Number(c.st) || 800,
-            et: Number(c.et) || 940
+            name: cname,
+            time: ctime,
+            room: croom,
+            st: cst,
+            et: cet
           });
         }
       }
@@ -4989,13 +5021,19 @@ button, input, select {
       remainingToday: remaining.length,
       updatedAt: Date.now()
     };
-    return { summary, todayCourses: list, dateYmd: todayYmd };
+    return { summary, todayCourses: list, dateYmd: todayYmd, fullSchedule, week1MondayYmd };
   }
 
   function syncScheduleToNative() {
     try {
       const payload = computeTodaySchedulePayload();
-      Bridge.syncTodaySchedule(payload.summary, payload.todayCourses, payload.dateYmd);
+      Bridge.syncTodaySchedule(
+        payload.summary,
+        payload.todayCourses,
+        payload.dateYmd,
+        payload.fullSchedule,
+        payload.week1MondayYmd
+      );
     } catch (e) {}
   }
 

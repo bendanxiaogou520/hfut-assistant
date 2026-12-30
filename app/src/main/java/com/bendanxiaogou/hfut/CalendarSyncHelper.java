@@ -32,6 +32,7 @@ public final class CalendarSyncHelper {
         };
         Cursor c = null;
         long fallbackId = -1L;
+        boolean fallbackVisible = false;
         try {
             c = cr.query(CalendarContract.Calendars.CONTENT_URI, projection, null, null, null);
             if (c != null) {
@@ -44,8 +45,9 @@ public final class CalendarSyncHelper {
                         if (isPrimary == 1 && visible == 1) {
                             return id;
                         }
-                        if (fallbackId < 0 || visible == 1) {
-                            if (fallbackId < 0) fallbackId = id;
+                        if (fallbackId < 0 || (visible == 1 && !fallbackVisible)) {
+                            fallbackId = id;
+                            fallbackVisible = (visible == 1);
                         }
                     }
                 }
@@ -61,6 +63,14 @@ public final class CalendarSyncHelper {
         String tag = (tagFilter == null || tagFilter.isEmpty()) ? TAG_BASE : tagFilter;
         String where = CalendarContract.Events.DESCRIPTION + " LIKE ?";
         String[] args = new String[]{"%" + tag + "%"};
+        return cr.delete(CalendarContract.Events.CONTENT_URI, where, args);
+    }
+
+    private static int clearOldEventsExcludingBatch(ContentResolver cr, String scopeTag, String batchTag) {
+        String tag = (scopeTag == null || scopeTag.isEmpty()) ? TAG_BASE : scopeTag;
+        String where = CalendarContract.Events.DESCRIPTION + " LIKE ? AND "
+                + CalendarContract.Events.DESCRIPTION + " NOT LIKE ?";
+        String[] args = new String[]{"%" + tag + "%", "%" + batchTag + "%"};
         return cr.delete(CalendarContract.Events.CONTENT_URI, where, args);
     }
 
@@ -90,53 +100,67 @@ public final class CalendarSyncHelper {
             throw new Exception("没有可导入的日程数据");
         }
 
-        int cleared = clearEventsByTag(context, scopeTag);
-
         ContentResolver cr = context.getContentResolver();
         String tz = TimeZone.getDefault().getID();
+        String batchTag = "[BATCH:" + System.currentTimeMillis() + "]";
         int imported = 0;
 
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject ev = arr.optJSONObject(i);
-            if (ev == null) continue;
-            String title = ev.optString("title", "").trim();
-            long startMs = ev.optLong("startMs", 0L);
-            long endMs = ev.optLong("endMs", 0L);
-            if (title.isEmpty() || startMs <= 0L) continue;
-            if (endMs <= startMs) {
-                endMs = startMs + 90L * 60L * 1000L;
-            }
-            String location = ev.optString("location", "").trim();
-            String desc = ev.optString("description", "").trim();
-            String fullDesc = desc.isEmpty() ? scopeTag : (desc + "\n" + scopeTag);
-            int reminderMin = ev.optInt("reminderMinutes", 15);
+        try {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject ev = arr.optJSONObject(i);
+                if (ev == null) continue;
+                String title = ev.optString("title", "").trim();
+                long startMs = ev.optLong("startMs", 0L);
+                long endMs = ev.optLong("endMs", 0L);
+                if (title.isEmpty() || startMs <= 0L) continue;
+                if (endMs <= startMs) {
+                    endMs = startMs + 90L * 60L * 1000L;
+                }
+                String location = ev.optString("location", "").trim();
+                String desc = ev.optString("description", "").trim();
+                String tagLine = scopeTag + " " + batchTag;
+                String fullDesc = desc.isEmpty() ? tagLine : (desc + "\n" + tagLine);
+                int reminderMin = ev.optInt("reminderMinutes", 15);
 
-            ContentValues values = new ContentValues();
-            values.put(CalendarContract.Events.CALENDAR_ID, calId);
-            values.put(CalendarContract.Events.TITLE, title);
-            values.put(CalendarContract.Events.EVENT_LOCATION, location);
-            values.put(CalendarContract.Events.DESCRIPTION, fullDesc);
-            values.put(CalendarContract.Events.DTSTART, startMs);
-            values.put(CalendarContract.Events.DTEND, endMs);
-            values.put(CalendarContract.Events.EVENT_TIMEZONE, tz);
-            values.put(CalendarContract.Events.HAS_ALARM, reminderMin >= 0 ? 1 : 0);
+                ContentValues values = new ContentValues();
+                values.put(CalendarContract.Events.CALENDAR_ID, calId);
+                values.put(CalendarContract.Events.TITLE, title);
+                values.put(CalendarContract.Events.EVENT_LOCATION, location);
+                values.put(CalendarContract.Events.DESCRIPTION, fullDesc);
+                values.put(CalendarContract.Events.DTSTART, startMs);
+                values.put(CalendarContract.Events.DTEND, endMs);
+                values.put(CalendarContract.Events.EVENT_TIMEZONE, tz);
+                values.put(CalendarContract.Events.HAS_ALARM, reminderMin >= 0 ? 1 : 0);
 
-            Uri inserted = cr.insert(CalendarContract.Events.CONTENT_URI, values);
-            if (inserted != null) {
-                imported++;
-                if (reminderMin >= 0) {
-                    try {
-                        long eventId = ContentUris.parseId(inserted);
-                        ContentValues rem = new ContentValues();
-                        rem.put(CalendarContract.Reminders.EVENT_ID, eventId);
-                        rem.put(CalendarContract.Reminders.MINUTES, reminderMin);
-                        rem.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
-                        cr.insert(CalendarContract.Reminders.CONTENT_URI, rem);
-                    } catch (Exception ignored) {
+                Uri inserted = cr.insert(CalendarContract.Events.CONTENT_URI, values);
+                if (inserted != null) {
+                    imported++;
+                    if (reminderMin >= 0) {
+                        try {
+                            long eventId = ContentUris.parseId(inserted);
+                            ContentValues rem = new ContentValues();
+                            rem.put(CalendarContract.Reminders.EVENT_ID, eventId);
+                            rem.put(CalendarContract.Reminders.MINUTES, reminderMin);
+                            rem.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+                            cr.insert(CalendarContract.Reminders.CONTENT_URI, rem);
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
             }
+        } catch (Exception e) {
+            try {
+                clearEventsByTag(context, batchTag);
+            } catch (Exception ignored) {
+            }
+            throw e;
         }
+
+        if (imported <= 0) {
+            throw new Exception("未能写入新日程，已保留原有日历事件");
+        }
+
+        int cleared = clearOldEventsExcludingBatch(cr, scopeTag, batchTag);
 
         JSONObject res = new JSONObject();
         res.put("ok", true);

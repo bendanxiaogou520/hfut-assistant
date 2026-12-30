@@ -57,7 +57,13 @@ public class TodayScheduleWidgetProvider extends AppWidgetProvider {
         List<ScheduleHubStore.CourseItem> list = snap.remainingCourses;
 
         if (list == null || list.isEmpty()) {
-            views.setTextViewText(R.id.widget_badge, "无课");
+            if (snap.stale) {
+                views.setTextViewText(R.id.widget_badge, "待刷新");
+                views.setTextViewText(R.id.widget_empty_title, "待刷新课表");
+            } else {
+                views.setTextViewText(R.id.widget_badge, "无课");
+                views.setTextViewText(R.id.widget_empty_title, "今日无课");
+            }
             views.setViewVisibility(R.id.widget_empty, View.VISIBLE);
             views.setViewVisibility(R.id.widget_list, View.GONE);
         } else {
