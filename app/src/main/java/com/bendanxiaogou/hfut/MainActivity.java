@@ -21,11 +21,14 @@ import android.provider.Settings;
 import android.util.Base64;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -73,9 +76,11 @@ public class MainActivity extends Activity {
     private static final String JWC  = "http://jxglstu.hfut.edu.cn/eams5-student";
     private static final String CAS  = "https://cas.hfut.edu.cn";
     private static final String ONE  = "https://one.hfut.edu.cn";
-    private static final int BUNDLED_WEB_CODE = 21;
-    private static final String BUNDLED_WEB_VERSION = "1.9.0.21";
+    private static final int BUNDLED_WEB_CODE = 23;
+    private static final String BUNDLED_WEB_VERSION = "1.9.2.23";
     private static final int REQ_CODE_CALENDAR = 2041;
+    private static final int MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024;
+    private static final long OTA_WATCHDOG_TIMEOUT_MS = 10000L;
     private static final String[] MANIFEST_URLS = {
             "https://gh-proxy.org/https://raw.githubusercontent.com/bendanxiaogou520/hfut-assistant-updates/main/version.json",
             "https://gh-proxy.com/https://raw.githubusercontent.com/bendanxiaogou520/hfut-assistant-updates/main/version.json",
@@ -94,13 +99,16 @@ public class MainActivity extends Activity {
             "value=[\"']([^\"']+)[\"'][^>]*name=[\"']execution[\"']", Pattern.CASE_INSENSITIVE);
 
     private WebView web;
-    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private final ExecutorService pool = Executors.newFixedThreadPool(8);
+    private final ExecutorService bgPool = Executors.newFixedThreadPool(3);
     private final ExecutorService racePool = Executors.newCachedThreadPool();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private SharedPreferences sp;
     private SharedPreferences spV2;
     private Runnable otaWatchdog;
-    private boolean usingOtaWeb = false;
+    private volatile boolean usingOtaWeb = false;
+    private volatile boolean otaReadyMarked = false;
+    private volatile boolean pageLoaded = false;
     private String pendingInstallApkPath = null;
     private String pendingTargetTab = null;
     private final Object calPermLock = new Object();
@@ -177,8 +185,27 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                pageLoaded = true;
                 CookieManager.getInstance().flush();
                 dispatchPendingTargetTab();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame() && usingOtaWeb) {
+                    rollbackOtaToBundled();
+                }
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (usingOtaWeb) {
+                    cancelOtaWatchdog();
+                    clearOtaStateFiles();
+                    usingOtaWeb = false;
+                }
+                return false;
             }
         });
 
@@ -204,7 +231,7 @@ public class MainActivity extends Activity {
             final String tab = intent.getStringExtra("target_tab");
             if (tab != null && !tab.isEmpty()) {
                 runOnUiThread(() -> {
-                    if (web != null) {
+                    if (web != null && pageLoaded) {
                         web.evaluateJavascript(
                                 "if(typeof window.__openTab==='function')window.__openTab(" + JSONObject.quote(tab) + ");",
                                 null
@@ -244,7 +271,7 @@ public class MainActivity extends Activity {
             });
             return;
         }
-        pool.execute(() -> {
+        bgPool.execute(() -> {
             try {
                 if ("import".equals(action)) {
                     JSONObject res = CalendarSyncHelper.importEvents(this, eventsJson);
@@ -296,8 +323,20 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // 切到后台时暂停 OTA 看门狗，防止低端机或用户切后台期间误杀完好的热更新包
+        if (usingOtaWeb && !otaReadyMarked) {
+            cancelOtaWatchdog();
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        if (usingOtaWeb && !otaReadyMarked && otaWatchdog == null) {
+            scheduleOtaWatchdog();
+        }
         if (pendingInstallApkPath != null) {
             boolean canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
                     || getPackageManager().canRequestPackageInstalls();
@@ -379,8 +418,31 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void rollbackOtaToBundled() {
+        cancelOtaWatchdog();
+        clearOtaStateFiles();
+        usingOtaWeb = false;
+        otaReadyMarked = false;
+        if (web != null) {
+            pageLoaded = false;
+            web.loadUrl(BASE);
+        }
+    }
+
+    private void scheduleOtaWatchdog() {
+        cancelOtaWatchdog();
+        otaWatchdog = () -> {
+            if (usingOtaWeb && !otaReadyMarked && web != null) {
+                rollbackOtaToBundled();
+            }
+        };
+        mainHandler.postDelayed(otaWatchdog, OTA_WATCHDOG_TIMEOUT_MS);
+    }
+
     private String resolveStartUrl() {
         cancelOtaWatchdog();
+        pageLoaded = false;
+        otaReadyMarked = false;
         int apkCode = getCurrentApkCode();
         int forApk = spV2.getInt("ota_for_apk_code", 0);
         if (forApk > 0 && forApk < apkCode) {
@@ -397,14 +459,7 @@ public class MainActivity extends Activity {
             ensureBadgeInOtaDir(otaDir);
             spV2.edit().putInt("ota_boot_fails", bootFails + 1).apply();
             usingOtaWeb = true;
-            otaWatchdog = () -> {
-                if (usingOtaWeb && web != null) {
-                    clearOtaStateFiles();
-                    usingOtaWeb = false;
-                    web.loadUrl(BASE);
-                }
-            };
-            mainHandler.postDelayed(otaWatchdog, 6000);
+            scheduleOtaWatchdog();
             return Uri.fromFile(otaIndex).toString();
         }
         if (bootFails >= 2) {
@@ -933,6 +988,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void markWebReady() {
             act.runOnUiThread(() -> {
+                act.otaReadyMarked = true;
                 act.cancelOtaWatchdog();
                 act.spV2.edit().putInt("ota_boot_fails", 0).apply();
             });
@@ -964,7 +1020,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkUpdate(final String callbackId) {
-            act.pool.execute(() -> {
+            act.bgPool.execute(() -> {
                 try {
                     ManifestWinner winner = act.raceManifestMirrors();
                     JSONObject m = winner.manifest;
@@ -1009,7 +1065,7 @@ public class MainActivity extends Activity {
                 act.callBack(callbackId, 0, errorJson("正在下载界面更新，请稍候", null));
                 return;
             }
-            act.pool.execute(() -> {
+            act.bgPool.execute(() -> {
                 try {
                     String[] urls = parseUrlsJson(urlsJson);
                     if (urls.length == 0) {
@@ -1068,7 +1124,7 @@ public class MainActivity extends Activity {
                 act.callBack(callbackId, 0, errorJson("正在下载安装包，请稍候", null));
                 return;
             }
-            act.pool.execute(() -> {
+            act.bgPool.execute(() -> {
                 try {
                     String[] urls = parseUrlsJson(urlsJson);
                     if (urls.length == 0) {
@@ -1114,7 +1170,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void syncTodaySchedule(final String summaryJson, final String todayCoursesJson, final String dateYmd) {
-            act.pool.execute(() -> {
+            act.bgPool.execute(() -> {
                 ScheduleHubStore.save(act, summaryJson, todayCoursesJson, dateYmd);
                 TodayScheduleWidgetProvider.refreshAll(act);
             });
@@ -1124,7 +1180,7 @@ public class MainActivity extends Activity {
         public void syncTodayScheduleFull(final String summaryJson, final String todayCoursesJson,
                                           final String dateYmd, final String fullScheduleJson,
                                           final String week1MondayYmd) {
-            act.pool.execute(() -> {
+            act.bgPool.execute(() -> {
                 ScheduleHubStore.save(act, summaryJson, todayCoursesJson, dateYmd, fullScheduleJson, week1MondayYmd);
                 TodayScheduleWidgetProvider.refreshAll(act);
             });
@@ -1305,8 +1361,10 @@ public class MainActivity extends Activity {
                         throw new Exception("文件过小");
                     }
                     String head = new String(bytes, 0, Math.min(4096, bytes.length), StandardCharsets.UTF_8);
-                    if (!head.contains("<!DOCTYPE html") && !head.contains("<!doctype html")) {
-                        throw new Exception("不是有效网页文件");
+                    String tail = new String(bytes, Math.max(0, bytes.length - 1024), Math.min(1024, bytes.length), StandardCharsets.UTF_8);
+                    if ((!head.contains("<!DOCTYPE html") && !head.contains("<!doctype html"))
+                            || !tail.toLowerCase().contains("</html>")) {
+                        throw new Exception("网页文件不完整或格式无效");
                     }
                     if (!exp.isEmpty()) {
                         MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -1345,11 +1403,38 @@ public class MainActivity extends Activity {
             fos.write(winBytes[0]);
             fos.flush();
         }
-        if (!tmp.renameTo(destFile)) {
-            if (tmp.exists()) tmp.delete();
-            throw new Exception("写入更新文件失败");
-        }
+        replaceFileSafely(tmp, destFile);
         return winUrl[0];
+    }
+
+    private static void replaceFileSafely(File tmp, File destFile) throws Exception {
+        if (tmp.renameTo(destFile)) {
+            return;
+        }
+        File backup = new File(destFile.getParentFile(), destFile.getName() + "." + System.nanoTime() + ".bak.tmp");
+        boolean backedUp = destFile.exists() && destFile.renameTo(backup);
+        try {
+            if (!tmp.renameTo(destFile)) {
+                try (FileInputStream fis = new FileInputStream(tmp);
+                     FileOutputStream fos = new FileOutputStream(destFile)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = fis.read(buf)) != -1) {
+                        fos.write(buf, 0, n);
+                    }
+                    fos.flush();
+                }
+                tmp.delete();
+            }
+            if (backedUp && backup.exists()) backup.delete();
+        } catch (Exception e) {
+            if (tmp.exists()) tmp.delete();
+            if (backedUp && backup.exists()) {
+                if (destFile.exists()) destFile.delete();
+                backup.renameTo(destFile);
+            }
+            throw new Exception("写入更新文件失败: " + e.getMessage());
+        }
     }
 
     private void downloadFileWithProgress(String[] urls, File destFile, String expectedSha256, boolean notifyProgress) throws Exception {
@@ -1392,10 +1477,7 @@ public class MainActivity extends Activity {
                     tmp.delete();
                     throw new Exception("文件校验不一致");
                 }
-                if (!tmp.renameTo(destFile)) {
-                    if (tmp.exists()) tmp.delete();
-                    throw new Exception("写入更新文件失败");
-                }
+                replaceFileSafely(tmp, destFile);
                 return;
             } catch (Exception e) {
                 if (tmp.exists()) tmp.delete();
@@ -1507,7 +1589,12 @@ public class MainActivity extends Activity {
                      ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
                     byte[] buf = new byte[4096];
                     int n;
+                    int total = 0;
                     while ((n = is.read(buf)) > 0) {
+                        total += n;
+                        if (total > MAX_HTTP_BODY_BYTES) {
+                            throw new Exception("响应体超出大小限制");
+                        }
                         bos.write(buf, 0, n);
                     }
                     r.b64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
@@ -1691,13 +1778,18 @@ public class MainActivity extends Activity {
     }
 
     private static String readStream(InputStream is) throws Exception {
-        try (BufferedReader rd = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = rd.readLine()) != null) {
-                sb.append(line).append('\n');
+        try (ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            int total = 0;
+            while ((n = is.read(buf)) != -1) {
+                total += n;
+                if (total > MAX_HTTP_BODY_BYTES) {
+                    throw new Exception("响应体超出大小限制");
+                }
+                bos.write(buf, 0, n);
             }
-            return sb.toString();
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
@@ -1732,10 +1824,28 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         cancelOtaWatchdog();
+        synchronized (calPermLock) {
+            pendingCalAction = null;
+            pendingCalEventsJson = null;
+            pendingCalCallbackId = null;
+        }
         pool.shutdownNow();
+        bgPool.shutdownNow();
         racePool.shutdownNow();
         if (web != null) {
-            web.destroy();
+            try {
+                web.stopLoading();
+                web.removeJavascriptInterface("Native");
+                web.setWebViewClient(null);
+                web.setWebChromeClient(null);
+                web.loadUrl("about:blank");
+                web.clearHistory();
+                if (web.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) web.getParent()).removeView(web);
+                }
+                web.destroy();
+            } catch (Exception ignored) {
+            }
             web = null;
         }
         super.onDestroy();

@@ -4736,8 +4736,8 @@ button, input, select {
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   }
 
-  function detectTodayWeek(schedData) {
-    if (!schedData) return 1;
+  function calcExactTodayWeek(schedData) {
+    if (!schedData) return null;
     const now = new Date();
     const todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -4747,23 +4747,18 @@ button, input, select {
       if (s.date === todayStr && s.w > 0) return s.w;
     }
 
-    let baseDate = parseYMD(schedData.startDate);
-    let baseWeek = 1;
-    if (!baseDate) {
-      for (const s of list) {
-        const d = parseYMD(s.date);
-        if (d && s.w > 0) {
-          const dow = d.getDay() === 0 ? 7 : d.getDay();
-          baseDate = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (dow - 1));
-          baseWeek = s.w;
-          break;
-        }
-      }
-    }
-    if (!baseDate) return 1;
-    const diffDays = Math.floor((todayZero.getTime() - baseDate.getTime()) / 86400000);
-    const week = baseWeek + Math.floor(diffDays / 7);
-    return Math.max(1, Math.min(24, week));
+    // 统一对齐到第 1 周周一，避免教务开学日为周日/周中时周日跨周错位 1 周
+    const week1Mon = resolveWeek1Monday(schedData);
+    if (!week1Mon) return null;
+    const diffDays = Math.round((todayZero.getTime() - week1Mon.getTime()) / 86400000);
+    if (diffDays < 0) return Math.floor(diffDays / 7);
+    return 1 + Math.floor(diffDays / 7);
+  }
+
+  function detectTodayWeek(schedData) {
+    const exact = calcExactTodayWeek(schedData);
+    if (exact == null) return 1;
+    return Math.max(1, Math.min(24, exact));
   }
 
   function resolveWeek1Monday(schedData) {
@@ -4781,7 +4776,8 @@ button, input, select {
         }
       }
     }
-    if (state.semesterId === 354) {
+    const targetSemId = (schedData && schedData.semesterId) || state.semesterId;
+    if (targetSemId === 354) {
       return parseYMD('2026-09-07');
     }
     return null;
@@ -4934,8 +4930,14 @@ button, input, select {
     const todayYmd = formatLocalYMD(now);
     const nowHHMM = now.getHours() * 100 + now.getMinutes();
     const todayDow = now.getDay() === 0 ? 7 : now.getDay();
-    const data = state.scheduleData;
-    const todayWeek = data ? detectTodayWeek(data) : (state.todayWeek || 1);
+    // 优先同步当前真实学期的课表到小组件/启动器，避免用户翻看历史学期时污染今日课表
+    const realSemId = calcSemesterByDate(now);
+    const data = (state.semesterId === realSemId && state.scheduleData)
+      ? state.scheduleData
+      : (Store.getJson('sched_' + realSemId) || state.scheduleData);
+    const effectiveSemId = (data && data.semesterId) || realSemId;
+    const exactWeek = data ? calcExactTodayWeek(data) : null;
+    const todayWeek = (exactWeek != null && exactWeek >= 1) ? exactWeek : -1;
     const hiddenSet = new Set((state.hiddenCourses || []).map(h => h.key));
     const list = [];
     const fullSchedule = [];
@@ -4943,10 +4945,10 @@ button, input, select {
     const week1MondayYmd = week1MonDate ? formatLocalYMD(week1MonDate) : '';
 
     if (data && Array.isArray(data.schedules)) {
-      const fullDates = getWeekFullDates(data, todayWeek);
+      const fullDates = todayWeek >= 1 ? getWeekFullDates(data, todayWeek) : null;
       data.schedules.forEach(s => {
-        if (hiddenSet.has(makeJwcSingleKey(state.semesterId, s))) return;
-        if (s.lid && hiddenSet.has(makeJwcAllKey(state.semesterId, s.lid))) return;
+        if (hiddenSet.has(makeJwcSingleKey(effectiveSemId, s))) return;
+        if (s.lid && hiddenSet.has(makeJwcAllKey(effectiveSemId, s.lid))) return;
         const meta = (data.lessons && data.lessons[s.lid]) || {};
         const cname = meta.name || '课程';
         const ctime = `${formatHHMM(s.st)}-${formatHHMM(s.et)}`;
@@ -4960,7 +4962,7 @@ button, input, select {
           fullSchedule.push({ name: cname, time: ctime, room: croom, st: cst, et: cet, w: Number(s.w), d: Number(s.d) });
         }
         const matchByDate = sDate && sDate === todayYmd;
-        const matchByWeek = !sDate && s.w === todayWeek && s.d === todayDow && (!fullDates || fullDates[todayDow - 1] === todayYmd);
+        const matchByWeek = !sDate && todayWeek >= 1 && s.w === todayWeek && s.d === todayDow && (!fullDates || fullDates[todayDow - 1] === todayYmd);
         if (matchByDate || matchByWeek) {
           list.push({
             name: cname,
@@ -4998,7 +5000,7 @@ button, input, select {
         const wd = Math.max(1, Math.min(7, Number(c.weekday) || 1));
         const ex = Array.isArray(c.excludedWeeks) ? c.excludedWeeks.map(Number).filter(Boolean) : [];
         fullSchedule.push({ name: cname, time: ctime, room: croom, st: cst, et: cet, d: wd, sw: ws, ew: we, ex });
-        if (todayWeek >= ws && todayWeek <= we && wd === todayDow) {
+        if (todayWeek >= 1 && todayWeek >= ws && todayWeek <= we && wd === todayDow) {
           if (ex.includes(todayWeek)) return;
           list.push({
             name: cname,

@@ -11,7 +11,10 @@ import android.provider.CalendarContract;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.UUID;
 
 /**
  * 系统日历批量导入与清理助手（带 [HFUT_ASSISTANT] 专属标识与 15 分钟前提醒）
@@ -68,9 +71,20 @@ public final class CalendarSyncHelper {
 
     private static int clearOldEventsExcludingBatch(ContentResolver cr, String scopeTag, String batchTag) {
         String tag = (scopeTag == null || scopeTag.isEmpty()) ? TAG_BASE : scopeTag;
-        String where = CalendarContract.Events.DESCRIPTION + " LIKE ? AND "
-                + CalendarContract.Events.DESCRIPTION + " NOT LIKE ?";
-        String[] args = new String[]{"%" + tag + "%", "%" + batchTag + "%"};
+        String where;
+        String[] args;
+        if ((TAG_BASE + "[SCHEDULE]").equals(tag)) {
+            // 兼容清理旧版本未带 [SCHEDULE] 后缀的历史课表事件，避免新旧两份重复
+            where = "((" + CalendarContract.Events.DESCRIPTION + " LIKE ?) OR ("
+                    + CalendarContract.Events.DESCRIPTION + " LIKE ? AND "
+                    + CalendarContract.Events.DESCRIPTION + " NOT LIKE ?)) AND "
+                    + CalendarContract.Events.DESCRIPTION + " NOT LIKE ?";
+            args = new String[]{"%" + tag + "%", "%" + TAG_BASE + "%", "%" + TAG_BASE + "[EXAM]%", "%" + batchTag + "%"};
+        } else {
+            where = CalendarContract.Events.DESCRIPTION + " LIKE ? AND "
+                    + CalendarContract.Events.DESCRIPTION + " NOT LIKE ?";
+            args = new String[]{"%" + tag + "%", "%" + batchTag + "%"};
+        }
         return cr.delete(CalendarContract.Events.CONTENT_URI, where, args);
     }
 
@@ -102,7 +116,8 @@ public final class CalendarSyncHelper {
 
         ContentResolver cr = context.getContentResolver();
         String tz = TimeZone.getDefault().getID();
-        String batchTag = "[BATCH:" + System.currentTimeMillis() + "]";
+        String batchTag = "[BATCH:" + System.currentTimeMillis() + ":" + UUID.randomUUID().toString().substring(0, 8) + "]";
+        Set<String> seenKeys = new HashSet<>();
         int imported = 0;
 
         try {
@@ -117,6 +132,10 @@ public final class CalendarSyncHelper {
                     endMs = startMs + 90L * 60L * 1000L;
                 }
                 String location = ev.optString("location", "").trim();
+                String dedupKey = title + "|" + startMs + "|" + endMs + "|" + location;
+                if (!seenKeys.add(dedupKey)) {
+                    continue;
+                }
                 String desc = ev.optString("description", "").trim();
                 String tagLine = scopeTag + " " + batchTag;
                 String fullDesc = desc.isEmpty() ? tagLine : (desc + "\n" + tagLine);
@@ -160,7 +179,16 @@ public final class CalendarSyncHelper {
             throw new Exception("未能写入新日程，已保留原有日历事件");
         }
 
-        int cleared = clearOldEventsExcludingBatch(cr, scopeTag, batchTag);
+        int cleared;
+        try {
+            cleared = clearOldEventsExcludingBatch(cr, scopeTag, batchTag);
+        } catch (Exception e) {
+            try {
+                clearEventsByTag(context, batchTag);
+            } catch (Exception ignored) {
+            }
+            throw e;
+        }
 
         JSONObject res = new JSONObject();
         res.put("ok", true);
