@@ -2019,6 +2019,265 @@ button, input, select {
   text-align: center;
 }
 
+.sheet-picker-btn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: var(--fill-2);
+  color: var(--label);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: right;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-family: inherit;
+  transition: background-color 0.14s ease;
+}
+
+.sheet-picker-btn.center {
+  justify-content: center;
+  text-align: center;
+  padding: 8px 10px;
+}
+
+.sheet-picker-btn.placeholder {
+  color: var(--label-3);
+}
+
+.sheet-picker-btn:active {
+  background: var(--fill);
+}
+
+/* 自绘 Apple iOS 日历 / 时间滚轮弹层（统一复用玽记规范） */
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: var(--mask);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.picker-backdrop.open {
+  display: flex;
+}
+
+.picker-card {
+  width: 100%;
+  max-width: 336px;
+  background: var(--surface-elevated);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+  transform: scale(1.05);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+}
+
+.picker-backdrop.open .picker-card {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.cal-head {
+  padding: 14px 14px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.cal-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--tint);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.cal-arrow:active {
+  background: var(--fill);
+}
+
+.cal-arrow svg {
+  width: 17px;
+  height: 17px;
+}
+
+.cal-quick-row {
+  display: flex;
+  gap: 6px;
+  padding: 2px 14px 8px;
+  flex-wrap: wrap;
+}
+
+.cal-chip {
+  border: none;
+  background: var(--fill);
+  color: var(--label-2);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cal-chip.active {
+  background: var(--tint);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.cal-chip:active {
+  opacity: 0.78;
+}
+
+.cal-grid-wrap {
+  padding: 4px 12px 10px;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--label-3);
+  margin-bottom: 6px;
+}
+
+.cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  justify-items: center;
+}
+
+.cal-day {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--label);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.cal-day.today {
+  border-color: var(--tint);
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.cal-day.sel {
+  background: var(--tint);
+  border-color: var(--tint);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.cal-day.empty {
+  pointer-events: none;
+}
+
+.wheel-cols {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 200px;
+  padding: 0 16px;
+  gap: 10px;
+}
+
+.wheel-band {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 50%;
+  height: 38px;
+  margin-top: -19px;
+  border-radius: 10px;
+  background: var(--fill);
+  pointer-events: none;
+}
+
+.wheel-col {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  padding: 81px 0;
+  scrollbar-width: none;
+}
+
+.wheel-col::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--label-2);
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+
+.wheel-item.active {
+  color: var(--label);
+  font-weight: 700;
+}
+
+.dialog-actions {
+  display: flex;
+  border-top: 0.5px solid var(--sep);
+}
+
+.dialog-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 13px 8px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--tint);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.dialog-btn + .dialog-btn {
+  border-left: 0.5px solid var(--sep);
+}
+
+.dialog-btn.bold { font-weight: 600; }
+.dialog-btn.danger { color: var(--red); font-weight: 600; }
+.dialog-btn:active { background: var(--fill-2); }
+
 .ota-banner {
   margin: 2px 0 12px;
   padding: 10px 12px 10px 14px;
@@ -2822,6 +3081,10 @@ button, input, select {
     </div>
     <div class="sheet-body" id="modalBody"></div>
   </div>
+</div>
+
+<div class="picker-backdrop" id="pickerBackdrop">
+  <div class="picker-card" id="pickerCard"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -6929,12 +7192,177 @@ button, input, select {
     state.modalOpen = true;
   }
 
+  let pickerOpen = false;
+
+  function closePicker() {
+    const bd = $('pickerBackdrop');
+    if (bd) bd.classList.remove('open');
+    pickerOpen = false;
+  }
+
+  function pickerPad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function pickerDaysInMonth(ym) {
+    const [y, m] = ym.split('-').map(Number);
+    return new Date(y, m, 0).getDate();
+  }
+
+  function pickerShiftMonth(ym, delta) {
+    const [y, m] = ym.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return d.getFullYear() + '-' + pickerPad2(d.getMonth() + 1);
+  }
+
+  function pickerAddDays(ymd, delta) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    return dt.getFullYear() + '-' + pickerPad2(dt.getMonth() + 1) + '-' + pickerPad2(dt.getDate());
+  }
+
+  function formatDateBtnLabel(ymd) {
+    if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '请选择日期';
+    const [y, m, d] = ymd.split('-').map(Number);
+    const wd = WEEKDAYS[(new Date(y, m - 1, d).getDay() + 6) % 7] || '';
+    return `${y}年${m}月${d}日 周${wd}`;
+  }
+
+  function openIosDatePicker(opts) {
+    const bd = $('pickerBackdrop');
+    const card = $('pickerCard');
+    if (!bd || !card) return;
+    const today = formatLocalYMD(new Date());
+    const curVal = (opts && opts.value) || '';
+    let viewYm = (curVal && curVal.length >= 7) ? curVal.slice(0, 7) : today.slice(0, 7);
+
+    const svgLeft = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+    const svgRight = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+
+    function renderCal() {
+      const [y, m] = viewYm.split('-').map(Number);
+      const firstWd = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+      const totalD = pickerDaysInMonth(viewYm);
+      let cells = '';
+      for (let i = 0; i < firstWd; i++) cells += '<span class="cal-day empty"></span>';
+      for (let d = 1; d <= totalD; d++) {
+        const ds = viewYm + '-' + pickerPad2(d);
+        const cls = (ds === curVal ? ' sel' : '') + (ds === today ? ' today' : '');
+        cells += '<button type="button" class="cal-day tnum' + cls + '" data-cd="' + ds + '">' + d + '</button>';
+      }
+      const quicks = [
+        { l: '今天', d: today },
+        { l: '明天', d: pickerAddDays(today, 1) },
+        { l: '后天', d: pickerAddDays(today, 2) },
+        { l: '下周', d: pickerAddDays(today, 7) }
+      ];
+
+      card.innerHTML =
+        '<div class="cal-head">' +
+          '<button type="button" class="cal-arrow" id="calPrevM">' + svgLeft + '</button>' +
+          '<span class="cal-title tnum">' + y + '年' + m + '月</span>' +
+          '<button type="button" class="cal-arrow" id="calNextM">' + svgRight + '</button>' +
+        '</div>' +
+        '<div class="cal-quick-row">' +
+          quicks.map(q => '<button type="button" class="cal-chip' + (curVal === q.d ? ' active' : '') + '" data-cq="' + q.d + '">' + q.l + '</button>').join('') +
+        '</div>' +
+        '<div class="cal-grid-wrap">' +
+          '<div class="cal-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
+          '<div class="cal-days">' + cells + '</div>' +
+        '</div>' +
+        '<div class="dialog-actions">' +
+          (opts && opts.allowClear ? '<button type="button" class="dialog-btn danger" id="calClearBtn">清除</button>' : '') +
+          '<button type="button" class="dialog-btn" id="calCancelBtn">取消</button>' +
+        '</div>';
+
+      $('calPrevM').onclick = () => { viewYm = pickerShiftMonth(viewYm, -1); renderCal(); };
+      $('calNextM').onclick = () => { viewYm = pickerShiftMonth(viewYm, 1); renderCal(); };
+      $('calCancelBtn').onclick = closePicker;
+      const clr = $('calClearBtn');
+      if (clr) clr.onclick = () => { closePicker(); if (opts && opts.onSelect) opts.onSelect(''); };
+      card.querySelectorAll('[data-cd],[data-cq]').forEach(b => {
+        b.onclick = () => {
+          const val = b.dataset.cd || b.dataset.cq;
+          closePicker();
+          if (opts && opts.onSelect) opts.onSelect(val);
+        };
+      });
+    }
+
+    renderCal();
+    bd.classList.add('open');
+    pickerOpen = true;
+  }
+
+  function openIosTimePicker(opts) {
+    const bd = $('pickerBackdrop');
+    const card = $('pickerCard');
+    if (!bd || !card) return;
+    const parts = ((opts && opts.value) || '08:00').split(':');
+    let selH = Math.min(23, Math.max(0, Number(parts[0] || 8)));
+    let selM = Math.min(59, Math.max(0, Number(parts[1] || 0)));
+
+    let hoursHtml = '', minsHtml = '';
+    for (let h = 0; h < 24; h++) hoursHtml += '<div class="wheel-item tnum' + (h === selH ? ' active' : '') + '" data-wh="' + h + '">' + pickerPad2(h) + '时</div>';
+    for (let m = 0; m < 60; m++) minsHtml += '<div class="wheel-item tnum' + (m === selM ? ' active' : '') + '" data-wm="' + m + '">' + pickerPad2(m) + '分</div>';
+
+    card.innerHTML =
+      '<div class="cal-head" style="justify-content:center"><span class="cal-title">' + esc((opts && opts.title) || '选择时间') + '</span></div>' +
+      '<div class="wheel-cols">' +
+        '<div class="wheel-band"></div>' +
+        '<div class="wheel-col" id="wheelH">' + hoursHtml + '</div>' +
+        '<div class="wheel-col" id="wheelM">' + minsHtml + '</div>' +
+      '</div>' +
+      '<div class="dialog-actions">' +
+        '<button type="button" class="dialog-btn" id="tmCancelBtn">取消</button>' +
+        '<button type="button" class="dialog-btn bold" id="tmOkBtn">确定</button>' +
+      '</div>';
+
+    const wh = $('wheelH');
+    const wm = $('wheelM');
+    const itemH = 38;
+    setTimeout(() => { wh.scrollTop = selH * itemH; wm.scrollTop = selM * itemH; }, 10);
+
+    function syncCol(col, setter) {
+      let t = null;
+      col.onscroll = () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const idx = Math.max(0, Math.round(col.scrollTop / itemH));
+          setter(idx);
+          col.querySelectorAll('.wheel-item').forEach((el, i) => el.classList.toggle('active', i === idx));
+        }, 60);
+      };
+      col.querySelectorAll('.wheel-item').forEach((el, i) => {
+        el.onclick = () => { col.scrollTo({ top: i * itemH, behavior: 'smooth' }); };
+      });
+    }
+    syncCol(wh, v => { selH = Math.min(23, v); });
+    syncCol(wm, v => { selM = Math.min(59, v); });
+
+    $('tmCancelBtn').onclick = closePicker;
+    $('tmOkBtn').onclick = () => {
+      selH = Math.min(23, Math.max(0, Math.round(wh.scrollTop / itemH)));
+      selM = Math.min(59, Math.max(0, Math.round(wm.scrollTop / itemH)));
+      closePicker();
+      if (opts && opts.onSelect) opts.onSelect(pickerPad2(selH) + ':' + pickerPad2(selM));
+    };
+
+    bd.classList.add('open');
+    pickerOpen = true;
+  }
+
   function closeModal() {
+    closePicker();
     $('modalBackdrop').classList.remove('open');
     state.modalOpen = false;
   }
 
   window.__handleBack = function () {
+    if (pickerOpen) {
+      closePicker();
+      return true;
+    }
     if (state.modalOpen) {
       closeModal();
       return true;
@@ -7000,11 +7428,11 @@ button, input, select {
       `<div class="sheet-group">` +
         `<div class="sheet-field-row"><span class="sheet-field-lbl">课程名</span><input class="sheet-input" id="${prefix}Name" placeholder="如：科研讨论 / 补课"></div>` +
         `<div class="sheet-field-row"><span class="sheet-field-lbl">地点</span><input class="sheet-input" id="${prefix}Room" placeholder="如：翠一教 102（选填）"></div>` +
-        `<div class="sheet-field-row" id="${prefix}DateRow" style="display:${mode === 'date' ? 'flex' : 'none'}"><span class="sheet-field-lbl">日期</span><input class="sheet-input tnum" id="${prefix}Date" type="date" value="${esc(dateVal)}"></div>` +
+        `<div class="sheet-field-row" id="${prefix}DateRow" style="display:${mode === 'date' ? 'flex' : 'none'}"><span class="sheet-field-lbl">日期</span><input type="hidden" id="${prefix}Date" value="${esc(dateVal)}"><button type="button" class="sheet-picker-btn tnum${dateVal ? '' : ' placeholder'}" id="${prefix}DateBtn">${esc(formatDateBtnLabel(dateVal))}</button></div>` +
         `<div class="sheet-field-row" id="${prefix}DayRow" style="display:${mode === 'weekly' ? 'flex' : 'none'}"><span class="sheet-field-lbl">星期</span><select class="sheet-select" id="${prefix}Day">${WEEKDAYS.map((w, i) => `<option value="${i + 1}" ${i + 1 === weekday ? 'selected' : ''}>周${w}</option>`).join('')}</select></div>` +
         `<div class="sheet-field-row" id="${prefix}WeekRow" style="display:${mode === 'weekly' ? 'flex' : 'none'}"><span class="sheet-field-lbl">周次范围</span><div style="display:flex;align-items:center;gap:8px;flex:1"><input class="sheet-input tnum" id="${prefix}WStart" type="number" min="1" max="24" value="${wStart}" style="text-align:center"><span>至</span><input class="sheet-input tnum" id="${prefix}WEnd" type="number" min="1" max="24" value="${wEnd}" style="text-align:center"><span>周</span></div></div>` +
         `<div class="sheet-field-row"><span class="sheet-field-lbl">节次</span><select class="sheet-select" id="${prefix}Slot">${COURSE_SLOT_PRESETS.map(p => `<option value="${p.v}" ${p.v === preset ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>` +
-        `<div class="sheet-field-row"><span class="sheet-field-lbl">起止时间</span><div class="sheet-time-pair"><input class="sheet-input tnum" id="${prefix}Start" type="time" value="${stVal}"><span>至</span><input class="sheet-input tnum" id="${prefix}End" type="time" value="${etVal}"></div></div>` +
+        `<div class="sheet-field-row"><span class="sheet-field-lbl">起止时间</span><div class="sheet-time-pair"><input type="hidden" id="${prefix}Start" value="${stVal}"><button type="button" class="sheet-picker-btn center tnum" id="${prefix}StartBtn">${esc(stVal)}</button><span>至</span><input type="hidden" id="${prefix}End" value="${etVal}"><button type="button" class="sheet-picker-btn center tnum" id="${prefix}EndBtn">${esc(etVal)}</button></div></div>` +
         `<div class="sheet-field-row"><span class="sheet-field-lbl">教师/备注</span><input class="sheet-input" id="${prefix}Note" placeholder="选填"></div>` +
       `</div>` +
       `<button class="ios-btn ios-btn-block" id="${prefix}Submit" style="margin-bottom:18px">添加到课表</button>`;
@@ -7025,21 +7453,69 @@ button, input, select {
     });
 
     const slotSel = $(prefix + 'Slot');
+    const dateIn = $(prefix + 'Date');
+    const dateBtn = $(prefix + 'DateBtn');
     const stIn = $(prefix + 'Start');
+    const stBtn = $(prefix + 'StartBtn');
     const etIn = $(prefix + 'End');
+    const etBtn = $(prefix + 'EndBtn');
+
+    const markCustomSlot = () => {
+      slotSel.value = 'custom';
+    };
+
+    if (dateBtn) {
+      dateBtn.onclick = () => {
+        openIosDatePicker({
+          value: dateIn.value || formatLocalYMD(new Date()),
+          onSelect: (val) => {
+            dateIn.value = val;
+            dateBtn.textContent = formatDateBtnLabel(val);
+            dateBtn.classList.toggle('placeholder', !val);
+          }
+        });
+      };
+    }
+
+    if (stBtn) {
+      stBtn.onclick = () => {
+        openIosTimePicker({
+          title: '开始时间',
+          value: stIn.value || '08:00',
+          onSelect: (val) => {
+            stIn.value = val;
+            stBtn.textContent = val;
+            markCustomSlot();
+          }
+        });
+      };
+    }
+
+    if (etBtn) {
+      etBtn.onclick = () => {
+        openIosTimePicker({
+          title: '结束时间',
+          value: etIn.value || '09:40',
+          onSelect: (val) => {
+            etIn.value = val;
+            etBtn.textContent = val;
+            markCustomSlot();
+          }
+        });
+      };
+    }
 
     slotSel.onchange = () => {
       if (slotSel.value !== 'custom') {
         const [s, e] = slotSel.value.split('-');
-        stIn.value = hhmmToTimeInput(Number(s) || 800);
-        etIn.value = hhmmToTimeInput(Number(e) || 940);
+        const sv = hhmmToTimeInput(Number(s) || 800);
+        const ev = hhmmToTimeInput(Number(e) || 940);
+        stIn.value = sv;
+        etIn.value = ev;
+        if (stBtn) stBtn.textContent = sv;
+        if (etBtn) etBtn.textContent = ev;
       }
     };
-    const markCustomSlot = () => {
-      slotSel.value = 'custom';
-    };
-    stIn.onchange = markCustomSlot;
-    etIn.onchange = markCustomSlot;
 
     $(prefix + 'Submit').onclick = () => {
       const name = ($(prefix + 'Name').value || '').trim();
@@ -8927,6 +9403,9 @@ button, input, select {
     $('modalClose').onclick = () => closeModal();
     $('modalBackdrop').onclick = (e) => {
       if (e.target === $('modalBackdrop')) closeModal();
+    };
+    $('pickerBackdrop').onclick = (e) => {
+      if (e.target === $('pickerBackdrop')) closePicker();
     };
 
     if (!state.scheduleData && !Bridge.hasCookie()) {

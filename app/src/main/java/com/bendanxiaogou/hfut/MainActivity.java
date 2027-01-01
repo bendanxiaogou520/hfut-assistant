@@ -76,8 +76,8 @@ public class MainActivity extends Activity {
     private static final String JWC  = "http://jxglstu.hfut.edu.cn/eams5-student";
     private static final String CAS  = "https://cas.hfut.edu.cn";
     private static final String ONE  = "https://one.hfut.edu.cn";
-    private static final int BUNDLED_WEB_CODE = 23;
-    private static final String BUNDLED_WEB_VERSION = "1.9.2.23";
+    private static final int BUNDLED_WEB_CODE = 24;
+    private static final String BUNDLED_WEB_VERSION = "1.9.3.24";
     private static final int REQ_CODE_CALENDAR = 2041;
     private static final int MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024;
     private static final long OTA_WATCHDOG_TIMEOUT_MS = 10000L;
